@@ -1,0 +1,4437 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>JAYOM_PANCHAL — 16-Bit Portfolio</title>
+    <meta
+      name="description"
+      content="A colorful 2D pixelated side-scrolling retro portfolio for Jayom Panchal, CSE (Cybersecurity with Deloitte) at Karnavati University."
+    />
+    <meta property="og:title" content="JAYOM_PANCHAL — 16-Bit Portfolio" />
+    <meta
+      property="og:description"
+      content="A colorful 2D pixelated side-scrolling retro portfolio for Jayom Panchal, CSE (Cybersecurity with Deloitte) at Karnavati University."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --sky-top: #0c1230;
+        --sky-mid: #1a235a;
+        --sky-low: #3a2b73;
+        --sky-horizon: #6e3b8b;
+        --panel-bg: #12193d;
+        --panel-bg-alt: #1a2352;
+        --panel-dark: #090d22;
+        --border-ink: #000000;
+        --border-hi: #4f63b8;
+        --cyan: #00f0ff;
+        --gold: #ffd23f;
+        --lime: #32cd32;
+        --coral: #ff5e78;
+        --amber: #ff9f1c;
+        --violet: #a77dff;
+        --slate: slategray;
+        --ink: #ffffff;
+        --muted: #c2ccf0;
+        --shadow-hard: 4px 4px 0 #000000;
+        --shadow-hard-lg: 4px 4px 0 #000000;
+        --font-display: 'Press Start 2P', 'Courier New', monospace;
+        --font-body: 'VT323', 'Courier New', monospace;
+        --hud-h: 86px;
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        background: var(--sky-top);
+        color: var(--ink);
+        font-family: var(--font-body);
+        overflow-x: hidden;
+        scroll-behavior: auto;
+        -webkit-font-smoothing: none;
+        image-rendering: pixelated;
+      }
+
+      /* Custom pixel scrollbar */
+      ::-webkit-scrollbar {
+        width: 10px;
+        height: 10px;
+      }
+      ::-webkit-scrollbar-track {
+        background: #080b1d;
+      }
+      ::-webkit-scrollbar-thumb {
+        background: var(--cyan);
+        border: 2px solid #080b1d;
+      }
+      ::-webkit-scrollbar-thumb:hover {
+        background: var(--gold);
+      }
+
+      a {
+        color: var(--cyan);
+        text-decoration: none;
+      }
+      a:focus-visible,
+      button:focus-visible,
+      input:focus-visible {
+        outline: 3px solid var(--gold);
+        outline-offset: 2px;
+      }
+
+      /* Optional CRT Scanlines Overlay */
+      .crt-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 900;
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity 0.2s ease;
+        background:
+          repeating-linear-gradient(
+            0deg,
+            rgba(0, 0, 0, 0.26) 0px,
+            rgba(0, 0, 0, 0.26) 2px,
+            transparent 2px,
+            transparent 4px
+          ),
+          radial-gradient(
+            circle at 50% 50%,
+            transparent 58%,
+            rgba(4, 6, 18, 0.48) 100%
+          );
+      }
+      body.crt-enabled .crt-overlay {
+        opacity: 1;
+      }
+
+      /* Background Parallax Canvas */
+      #world-canvas {
+        position: fixed;
+        inset: 0;
+        width: 100vw;
+        height: 100vh;
+        display: block;
+        z-index: 1;
+        image-rendering: pixelated;
+        image-rendering: crisp-edges;
+      }
+
+      /* Virtual Scroll Spacer (Desktop horizontal drive) */
+      #scroll-spacer {
+        position: relative;
+        width: 100%;
+        height: 5000px;
+        z-index: 0;
+        pointer-events: none;
+      }
+
+      /* Fixed Top HUD */
+      .hud {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        z-index: 500;
+        background: #0e1435;
+        border-bottom: 4px solid #000000;
+        box-shadow: 0 4px 0 #000000, inset 0 -2px 0 #31428a;
+        padding: 7px 14px 8px;
+      }
+
+      .hud-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        max-width: 1480px;
+        margin: 0 auto;
+        min-height: 28px;
+      }
+      .hud-row + .hud-row {
+        margin-top: 6px;
+        padding-top: 6px;
+        border-top: 2px solid rgba(79, 99, 184, 0.32);
+      }
+
+      .hud-brand {
+        font-family: var(--font-display);
+        font-size: 11px;
+        color: var(--gold);
+        text-shadow: 2px 2px 0 #000;
+        white-space: nowrap;
+        flex-shrink: 0;
+        letter-spacing: 0.03em;
+      }
+      .hud-brand span {
+        color: var(--cyan);
+      }
+
+      .hud-clock {
+        font-family: var(--font-body);
+        font-size: 18px;
+        line-height: 1;
+        color: var(--lime);
+        text-shadow: 2px 2px 0 #000;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .hud-stats {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-shrink: 0;
+      }
+
+      .hud-stat {
+        font-family: var(--font-display);
+        font-size: 9px;
+        color: var(--ink);
+        background: #080c22;
+        border: 2px solid var(--border-hi);
+        padding: 4px 8px;
+        box-shadow: 2px 2px 0 #000;
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+      }
+      .hud-stat strong {
+        color: var(--gold);
+        font-weight: 400;
+      }
+
+      .hud-btn {
+        font-family: var(--font-display);
+        font-size: 9px;
+        color: var(--ink);
+        background: #232f6e;
+        border: 2px solid #000;
+        box-shadow: inset 2px 2px 0 rgba(255, 255, 255, 0.2), 2px 2px 0 #000;
+        padding: 5px 8px;
+        cursor: pointer;
+        white-space: nowrap;
+        flex-shrink: 0;
+        transition: transform 0.08s ease, background 0.12s ease;
+      }
+      .hud-btn:hover {
+        background: #33459d;
+        color: var(--gold);
+      }
+      .hud-btn:active {
+        transform: translate(2px, 2px);
+        box-shadow: inset 2px 2px 0 rgba(255, 255, 255, 0.16), 0 0 0 #000;
+      }
+      .hud-btn.is-active {
+        background: #145e43;
+        border-color: #000;
+        color: #7fff7f;
+      }
+      .hud-btn.is-muted {
+        background: #5a2232;
+        color: #ffb8c4;
+      }
+      .hud-biome {
+        font-family: var(--font-display);
+        font-size: 7.5px;
+        color: var(--cyan);
+        background: #070b1f;
+        border: 2px solid var(--cyan);
+        padding: 4px 7px;
+        box-shadow: 2px 2px 0 #000;
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+
+      /* HUD Row 2: Warp links + Progress bar + Scroll cue */
+      .hud-nav {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-shrink: 0;
+      }
+      .warp-link {
+        font-family: var(--font-display);
+        font-size: 8.5px;
+        color: var(--muted);
+        background: transparent;
+        border: 2px solid transparent;
+        padding: 4px 7px;
+        cursor: pointer;
+        white-space: nowrap;
+        flex-shrink: 0;
+        transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+      }
+      .warp-link:hover {
+        color: var(--gold);
+        border-color: var(--gold);
+        background: rgba(255, 210, 63, 0.1);
+      }
+      .warp-link.is-current {
+        color: #050712;
+        background: var(--cyan);
+        border-color: #000;
+        box-shadow: 2px 2px 0 #000;
+      }
+
+      .progress-wrap {
+        flex: 1;
+        min-width: 120px;
+        max-width: 340px;
+        height: 16px;
+        background: #06091a;
+        border: 2px solid #000;
+        box-shadow: inset 0 2px 0 #1b2554, 2px 2px 0 rgba(0, 0, 0, 0.65);
+        position: relative;
+        overflow: hidden;
+      }
+      .progress-fill {
+        height: 100%;
+        width: 0%;
+        background: repeating-linear-gradient(
+          90deg,
+          var(--cyan) 0px,
+          var(--cyan) 10px,
+          #00b9d1 10px,
+          #00b9d1 12px
+        );
+        transition: width 0.08s linear;
+      }
+      .progress-label {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-family: var(--font-display);
+        font-size: 7.5px;
+        color: #fff;
+        text-shadow: 1px 1px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000;
+        pointer-events: none;
+        letter-spacing: 0.04em;
+      }
+
+      .scroll-cue {
+        font-family: var(--font-display);
+        font-size: 8.5px;
+        color: var(--gold);
+        text-shadow: 2px 2px 0 #000;
+        white-space: nowrap;
+        flex-shrink: 0;
+        animation: pulseCue 1.4s steps(2, end) infinite;
+      }
+      @keyframes pulseCue {
+        0%, 100% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 0.45;
+        }
+      }
+
+      /* Mobile menu toggle & drawer */
+      .hud-mobile-toggle {
+        display: none;
+      }
+      .mobile-drawer {
+        display: none;
+      }
+
+      /* Stage Viewport Track (Desktop horizontal translation) */
+      #stage-viewport {
+        position: fixed;
+        inset: 0;
+        z-index: 10;
+        pointer-events: none;
+        overflow: hidden;
+      }
+      #stage-track {
+        position: absolute;
+        top: 0;
+        left: 0;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        will-change: transform;
+      }
+
+      .stage {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: calc(var(--hud-h) + 12px) 28px 134px;
+        pointer-events: none;
+      }
+
+      .stage-inner {
+        width: 100%;
+        max-width: 1060px;
+        max-height: 100%;
+        overflow-y: auto;
+        pointer-events: auto;
+        padding-bottom: 6px;
+        padding-right: 6px;
+      }
+
+      /* Pixel Card / Dialog Panel System */
+      .px-panel {
+        background: var(--panel-bg);
+        border: 4px solid var(--border-ink);
+        box-shadow:
+          inset 0 0 0 3px var(--border-hi),
+          inset 0 0 0 5px var(--panel-dark),
+          var(--shadow-hard-lg);
+        padding: 20px 24px;
+        position: relative;
+      }
+      .px-panel.accent-cyan {
+        box-shadow:
+          inset 0 0 0 3px var(--cyan),
+          inset 0 0 0 5px var(--panel-dark),
+          var(--shadow-hard-lg);
+      }
+      .px-panel.accent-gold {
+        box-shadow:
+          inset 0 0 0 3px var(--gold),
+          inset 0 0 0 5px var(--panel-dark),
+          var(--shadow-hard-lg);
+      }
+      .px-panel.accent-coral {
+        box-shadow:
+          inset 0 0 0 3px var(--coral),
+          inset 0 0 0 5px var(--panel-dark),
+          var(--shadow-hard-lg);
+      }
+      .px-panel.accent-lime {
+        box-shadow:
+          inset 0 0 0 3px var(--lime),
+          inset 0 0 0 5px var(--panel-dark),
+          var(--shadow-hard-lg);
+      }
+
+      /* Stage Header Strip */
+      .stage-head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 16px;
+        margin-bottom: 14px;
+        flex-wrap: wrap;
+      }
+      .stage-kicker {
+        font-family: var(--font-display);
+        font-size: 9px;
+        color: var(--gold);
+        text-shadow: 2px 2px 0 #000;
+        letter-spacing: 0.08em;
+        margin-bottom: 6px;
+        display: block;
+      }
+      .stage-title {
+        font-family: var(--font-display);
+        font-size: clamp(16px, 2.1vw, 24px);
+        line-height: 1.35;
+        color: var(--ink);
+        text-shadow: 3px 3px 0 #000;
+        margin: 0;
+        text-wrap: balance;
+      }
+      .stage-sub {
+        font-family: var(--font-body);
+        font-size: 20px;
+        color: var(--cyan);
+        text-shadow: 2px 2px 0 #000;
+        margin: 0;
+      }
+
+      /* Pixel Buttons */
+      .px-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        font-family: var(--font-display);
+        font-size: 9.5px;
+        line-height: 1;
+        padding: 11px 16px;
+        border: 3px solid #000;
+        box-shadow:
+          inset 2px 2px 0 rgba(255, 255, 255, 0.35),
+          inset -2px -2px 0 rgba(0, 0, 0, 0.3),
+          4px 4px 0 #000;
+        cursor: pointer;
+        white-space: nowrap;
+        text-decoration: none;
+        transition: transform 0.08s ease, filter 0.1s ease;
+      }
+      .px-btn:hover {
+        filter: brightness(1.12);
+        transform: translate(-1px, -1px);
+      }
+      .px-btn:active {
+        transform: translate(3px, 3px);
+        box-shadow: inset 2px 2px 0 rgba(0, 0, 0, 0.28), 1px 1px 0 #000;
+      }
+      .px-btn-gold {
+        background: var(--gold);
+        color: #161000;
+      }
+      .px-btn-cyan {
+        background: var(--cyan);
+        color: #03191d;
+      }
+      .px-btn-coral {
+        background: var(--coral);
+        color: #fff;
+      }
+      .px-btn-lime {
+        background: var(--lime);
+        color: #071f07;
+      }
+      .px-btn-navy {
+        background: #24306e;
+        color: var(--ink);
+      }
+      .px-btn-sm {
+        font-size: 8px;
+        padding: 8px 11px;
+        box-shadow:
+          inset 2px 2px 0 rgba(255, 255, 255, 0.3),
+          inset -2px -2px 0 rgba(0, 0, 0, 0.3),
+          3px 3px 0 #000;
+      }
+
+      /* STAGE 1: Start Gate */
+      .start-hero {
+        text-align: center;
+        padding: 36px 28px 32px;
+        max-width: 820px;
+        margin: 0 auto;
+        background: #10173a;
+      }
+      .hero-crest {
+        width: 72px;
+        height: 72px;
+        margin: 0 auto 18px;
+        display: grid;
+        place-items: center;
+        background: #0d1436;
+        border: 4px solid #000;
+        box-shadow: inset 0 0 0 3px var(--gold), 4px 4px 0 #000;
+      }
+      .hero-name {
+        font-family: var(--font-display);
+        font-size: clamp(24px, 4vw, 44px);
+        line-height: 1.25;
+        margin: 0 0 14px;
+        color: var(--gold);
+        text-shadow:
+          0 4px 0 #9f4400,
+          4px 6px 0 #000;
+        letter-spacing: 0.04em;
+      }
+      .hero-role {
+        font-family: var(--font-body);
+        font-size: clamp(22px, 2.4vw, 29px);
+        line-height: 1.3;
+        color: var(--cyan);
+        margin: 0 auto 8px;
+        text-shadow: 2px 2px 0 #000;
+        max-width: 660px;
+      }
+      .hero-loc {
+        font-family: var(--font-body);
+        font-size: 21px;
+        color: var(--muted);
+        margin: 0 0 24px;
+        letter-spacing: 0.04em;
+      }
+      .press-start {
+        display: inline-block;
+        font-family: var(--font-display);
+        font-size: 11px;
+        color: var(--lime);
+        text-shadow: 2px 2px 0 #000;
+        margin-bottom: 22px;
+        animation: blinkStart 1.15s steps(2, end) infinite;
+      }
+      @keyframes blinkStart {
+        0%, 100% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 0.35;
+        }
+      }
+      .hero-actions {
+        display: flex;
+        justify-content: center;
+        gap: 14px;
+        flex-wrap: wrap;
+      }
+      .hero-hints {
+        margin-top: 22px;
+        display: flex;
+        justify-content: center;
+        gap: 18px;
+        flex-wrap: wrap;
+        font-family: var(--font-body);
+        font-size: 18px;
+        color: var(--muted);
+      }
+      .hero-hints kbd {
+        font-family: var(--font-display);
+        font-size: 8px;
+        color: var(--gold);
+        background: #0a0f2b;
+        border: 2px solid #000;
+        padding: 3px 6px;
+        box-shadow: 2px 2px 0 #000;
+        margin-right: 4px;
+      }
+
+      /* STAGE 2: Profile & Goals Camp */
+      .profile-grid {
+        display: grid;
+        grid-template-columns: 1.05fr 1.25fr;
+        gap: 18px;
+        align-items: stretch;
+      }
+      .profile-bio {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 14px;
+      }
+      .avatar-row {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+      .avatar-frame {
+        width: 72px;
+        height: 72px;
+        flex-shrink: 0;
+        background: linear-gradient(180deg, #27377d 0%, #161d4a 100%);
+        border: 4px solid #000;
+        box-shadow: inset 0 0 0 3px var(--cyan), 3px 3px 0 #000;
+        display: grid;
+        place-items: center;
+      }
+      .bio-text {
+        font-size: 22px;
+        line-height: 1.32;
+        color: var(--ink);
+        margin: 0;
+      }
+      .bio-meta {
+        border-top: 2px dashed rgba(184, 194, 234, 0.35);
+        padding-top: 12px;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px 14px;
+        font-size: 19px;
+      }
+      .meta-label {
+        font-family: var(--font-display);
+        font-size: 7.5px;
+        color: var(--amber);
+        display: block;
+        margin-bottom: 3px;
+      }
+
+      .goals-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+      }
+      .goal-card {
+        background: #10173d;
+        border: 3px solid #000;
+        box-shadow: inset 0 0 0 2px #3c509e, 3px 3px 0 #000;
+        padding: 13px 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .goal-top {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .goal-icon {
+        width: 30px;
+        height: 30px;
+        flex-shrink: 0;
+        display: grid;
+        place-items: center;
+        background: #080c24;
+        border: 2px solid #000;
+      }
+      .goal-title {
+        font-family: var(--font-display);
+        font-size: 8.5px;
+        line-height: 1.4;
+        color: var(--gold);
+        margin: 0;
+      }
+      .goal-desc {
+        font-size: 19px;
+        line-height: 1.25;
+        color: var(--muted);
+        margin: 0;
+      }
+
+      /* STAGE 3: Active Deployments (Arcade Quest Cards) */
+      .quests-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+      }
+      .quest-card {
+        background: var(--panel-bg-alt);
+        border: 4px solid #000;
+        box-shadow:
+          inset 0 0 0 3px var(--quest-color, var(--cyan)),
+          inset 0 0 0 5px #0a0f28,
+          var(--shadow-hard);
+        padding: 16px 18px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 12px;
+        transition: transform 0.12s ease;
+      }
+      .quest-card:hover {
+        transform: translate(-2px, -2px);
+      }
+      .quest-top {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+      }
+      .quest-emblem {
+        width: 48px;
+        height: 48px;
+        flex-shrink: 0;
+        background: #090d24;
+        border: 3px solid #000;
+        box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.7);
+        display: grid;
+        place-items: center;
+      }
+      .quest-tag {
+        font-family: var(--font-display);
+        font-size: 7.5px;
+        color: var(--quest-color, var(--amber));
+        display: block;
+        margin-bottom: 5px;
+        letter-spacing: 0.05em;
+      }
+      .quest-name {
+        font-family: var(--font-display);
+        font-size: 12px;
+        line-height: 1.35;
+        color: var(--ink);
+        text-shadow: 2px 2px 0 #000;
+        margin: 0;
+      }
+      .quest-desc {
+        font-size: 20px;
+        line-height: 1.25;
+        color: #dbe2ff;
+        margin: 0;
+      }
+      .quest-actions {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        align-items: center;
+      }
+
+      /* STAGE 4: Skill Inventory */
+      .inv-toolbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-bottom: 14px;
+      }
+      .filter-tabs {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .filter-tab {
+        font-family: var(--font-display);
+        font-size: 8px;
+        padding: 7px 10px;
+        background: #0e1435;
+        color: var(--muted);
+        border: 2px solid #000;
+        box-shadow: 2px 2px 0 #000;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      .filter-tab:hover {
+        color: var(--gold);
+      }
+      .filter-tab.is-active {
+        background: var(--gold);
+        color: #161000;
+      }
+
+      .inventory-grid {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        gap: 12px;
+      }
+      .skill-slot {
+        background: #0c1230;
+        border: 3px solid #000;
+        box-shadow: inset 0 0 0 2px var(--slot-color, #4f63b8), 3px 3px 0 #000;
+        padding: 12px 10px 10px;
+        text-align: center;
+        cursor: pointer;
+        color: var(--ink);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        min-height: 118px;
+        transition: transform 0.1s ease, background 0.12s ease;
+      }
+      .skill-slot:hover {
+        transform: translateY(-2px);
+        background: #172052;
+      }
+      .skill-slot.is-selected {
+        background: #1d2966;
+        box-shadow:
+          inset 0 0 0 3px var(--gold),
+          0 0 0 2px var(--gold),
+          4px 4px 0 #000;
+      }
+      .skill-slot.is-hidden {
+        display: none;
+      }
+      .slot-icon {
+        width: 38px;
+        height: 38px;
+        display: grid;
+        place-items: center;
+      }
+      .slot-name {
+        font-family: var(--font-display);
+        font-size: 7.5px;
+        line-height: 1.45;
+        color: var(--ink);
+      }
+      .slot-cat {
+        font-family: var(--font-body);
+        font-size: 16px;
+        color: var(--slot-color, var(--cyan));
+        line-height: 1;
+      }
+      .slot-inspect {
+        margin-top: 14px;
+        background: #080c20;
+        border: 3px solid #000;
+        box-shadow: inset 0 0 0 2px var(--cyan), 3px 3px 0 #000;
+        padding: 11px 16px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+      }
+      .inspect-title {
+        font-family: var(--font-display);
+        font-size: 9.5px;
+        color: var(--gold);
+        margin-bottom: 4px;
+      }
+      .inspect-desc {
+        font-size: 20px;
+        color: var(--ink);
+        margin: 0;
+        line-height: 1.25;
+      }
+      .inspect-tier {
+        font-family: var(--font-display);
+        font-size: 8px;
+        color: var(--lime);
+        white-space: nowrap;
+      }
+
+      /* STAGE 5: Console Shrine (Interactive CLI) */
+      .cli-panel {
+        background: #050a14;
+        border: 4px solid #000;
+        box-shadow:
+          inset 0 0 0 3px var(--lime),
+          inset 0 0 0 5px #0b2416,
+          var(--shadow-hard-lg);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+      .cli-topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 10px 14px;
+        background: #0c1f16;
+        border-bottom: 3px solid #000;
+        flex-wrap: wrap;
+      }
+      .cli-title {
+        font-family: var(--font-display);
+        font-size: 9px;
+        color: var(--lime);
+        text-shadow: 2px 2px 0 #000;
+      }
+      .cli-chips {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+      .cli-chip {
+        font-family: var(--font-display);
+        font-size: 7.5px;
+        padding: 5px 8px;
+        background: #103220;
+        color: var(--lime);
+        border: 2px solid #000;
+        box-shadow: 2px 2px 0 #000;
+        cursor: pointer;
+      }
+      .cli-chip:hover {
+        background: var(--lime);
+        color: #05180c;
+      }
+
+      .cli-output {
+        padding: 14px 16px;
+        height: 290px;
+        overflow-y: auto;
+        font-family: var(--font-body);
+        font-size: 21px;
+        line-height: 1.32;
+        color: #9effa8;
+        background:
+          linear-gradient(180deg, rgba(16, 48, 28, 0.22) 0%, rgba(5, 10, 20, 0.96) 100%);
+      }
+      .cli-line {
+        margin: 0 0 6px;
+        word-break: break-word;
+      }
+      .cli-line.is-cmd {
+        color: var(--cyan);
+      }
+      .cli-line.is-gold {
+        color: var(--gold);
+      }
+      .cli-line.is-coral {
+        color: var(--coral);
+      }
+      .cli-line a {
+        color: var(--gold);
+        text-decoration: underline;
+      }
+      .cli-line a:hover {
+        color: var(--cyan);
+      }
+
+      .cli-input-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 14px;
+        background: #071310;
+        border-top: 3px solid #000;
+      }
+      .cli-prompt {
+        font-family: var(--font-body);
+        font-size: 22px;
+        color: var(--cyan);
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+      .cli-input {
+        flex: 1;
+        min-width: 80px;
+        background: transparent;
+        border: none;
+        color: var(--lime);
+        font-family: var(--font-body);
+        font-size: 23px;
+        outline: none;
+        caret-color: var(--gold);
+      }
+      .cli-run-btn {
+        font-family: var(--font-display);
+        font-size: 8px;
+        padding: 7px 10px;
+        background: var(--lime);
+        color: #06180a;
+        border: 2px solid #000;
+        box-shadow: 2px 2px 0 #000;
+        cursor: pointer;
+      }
+
+      /* STAGE 6: Stage Clear & Credits */
+      .clear-card {
+        text-align: center;
+        padding: 28px 26px 24px;
+        max-width: 900px;
+        margin: 0 auto;
+      }
+      .clear-banner {
+        font-family: var(--font-display);
+        font-size: clamp(20px, 3vw, 34px);
+        color: var(--gold);
+        text-shadow: 0 3px 0 #9f4400, 4px 5px 0 #000;
+        margin: 10px 0 8px;
+      }
+      .clear-sub {
+        font-size: 23px;
+        color: var(--cyan);
+        margin: 0 0 18px;
+      }
+      .credits-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+        margin-bottom: 18px;
+        text-align: left;
+      }
+      .credit-box {
+        background: #0d1438;
+        border: 3px solid #000;
+        box-shadow: inset 0 0 0 2px var(--border-hi), 3px 3px 0 #000;
+        padding: 13px 16px;
+      }
+      .credit-role {
+        font-family: var(--font-display);
+        font-size: 7.5px;
+        color: var(--amber);
+        margin-bottom: 5px;
+        display: block;
+      }
+      .credit-name {
+        font-family: var(--font-display);
+        font-size: 12px;
+        color: var(--ink);
+        margin: 0 0 4px;
+      }
+      .credit-note {
+        font-size: 19px;
+        color: var(--muted);
+        margin: 0;
+        line-height: 1.25;
+      }
+      .clear-links {
+        display: flex;
+        justify-content: center;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-bottom: 18px;
+      }
+      .clear-footer {
+        border-top: 2px dashed rgba(184, 194, 234, 0.35);
+        padding-top: 14px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        flex-wrap: wrap;
+        font-size: 19px;
+        color: var(--muted);
+      }
+
+      /* Floating Edge Arcade Arrow Controls (Desktop convenience) */
+      .edge-nav {
+        position: fixed;
+        bottom: 20px;
+        right: 18px;
+        z-index: 450;
+        display: flex;
+        gap: 8px;
+      }
+
+      /* Mobile Bottom Track Strip (hidden on desktop) */
+      .mobile-bottom-progress {
+        display: none;
+      }
+
+      /* Floating Toast for Checkpoints */
+      #cp-toast {
+        position: fixed;
+        top: calc(var(--hud-h) + 12px);
+        left: 50%;
+        transform: translate(-50%, -18px);
+        z-index: 600;
+        pointer-events: none;
+        opacity: 0;
+        font-family: var(--font-display);
+        font-size: 10px;
+        color: #161000;
+        background: var(--gold);
+        border: 3px solid #000;
+        box-shadow: 4px 4px 0 #000;
+        padding: 8px 14px;
+        white-space: nowrap;
+        transition: opacity 0.18s ease, transform 0.22s ease;
+      }
+      #cp-toast.is-visible {
+        opacity: 1;
+        transform: translate(-50%, 0);
+      }
+
+      /* Compact Laptop Height Tweaks */
+      @media (min-width: 901px) and (max-height: 760px) {
+        .stage {
+          padding-bottom: 112px;
+        }
+        .px-panel {
+          padding: 15px 18px;
+        }
+        .cli-output {
+          height: 220px;
+        }
+        .skill-slot {
+          min-height: 98px;
+          padding: 9px 8px;
+        }
+        .start-hero {
+          padding: 24px 24px 20px;
+        }
+      }
+
+      /* RESPONSIVE / MOBILE VERTICAL FALLBACK */
+      @media (max-width: 900px) {
+        :root {
+          --hud-h: 54px;
+        }
+        #scroll-spacer {
+          display: none;
+        }
+        .hud {
+          padding: 8px 12px;
+        }
+        .hud-row-secondary,
+        .hud-clock,
+        .hud-stat-hide-sm {
+          display: none;
+        }
+        .hud-brand {
+          font-size: 9.5px;
+        }
+        .hud-stats {
+          gap: 6px;
+        }
+        .hud-stat {
+          font-size: 8px;
+          padding: 4px 6px;
+        }
+        .hud-btn {
+          font-size: 8px;
+          padding: 5px 7px;
+        }
+        .hud-mobile-toggle {
+          display: inline-flex;
+          align-items: center;
+        }
+
+        .mobile-drawer {
+          display: none;
+          position: fixed;
+          top: var(--hud-h);
+          left: 0;
+          right: 0;
+          z-index: 495;
+          background: #0b102d;
+          border-bottom: 4px solid #000;
+          padding: 12px;
+          box-shadow: 0 6px 0 rgba(0, 0, 0, 0.7);
+        }
+        .mobile-drawer.is-open {
+          display: block;
+        }
+        .mobile-drawer-clock {
+          font-size: 17px;
+          color: var(--lime);
+          margin: 0 0 10px;
+          text-align: center;
+        }
+        .mobile-drawer-links {
+          display: grid;
+          grid-template-columns: repeat(3, 1fr);
+          gap: 8px;
+          margin-bottom: 10px;
+        }
+        .mobile-drawer-actions {
+          display: flex;
+          justify-content: center;
+          gap: 10px;
+        }
+
+        #stage-viewport {
+          position: relative;
+          inset: auto;
+          overflow: visible;
+          padding-top: calc(var(--hud-h) + 12px);
+          padding-bottom: 62px;
+        }
+        #stage-track {
+          position: relative;
+          transform: none !important;
+          flex-direction: column;
+          height: auto;
+          gap: 26px;
+        }
+        .stage {
+          width: 100%;
+          height: auto;
+          min-height: 0;
+          padding: 8px 14px;
+          pointer-events: auto;
+        }
+        .stage-inner {
+          overflow-y: visible;
+          max-height: none;
+          padding: 0;
+        }
+        .profile-grid,
+        .quests-grid,
+        .credits-row,
+        .goals-grid {
+          grid-template-columns: 1fr;
+        }
+        .inventory-grid {
+          grid-template-columns: repeat(2, 1fr);
+        }
+        .edge-nav {
+          display: none;
+        }
+        .clear-footer {
+          justify-content: center;
+          text-align: center;
+        }
+        .cli-output {
+          height: 240px;
+          font-size: 19px;
+        }
+        .cli-prompt {
+          font-size: 18px;
+        }
+        .cli-input {
+          font-size: 20px;
+        }
+        .mobile-bottom-progress {
+          display: block;
+          position: fixed;
+          left: 0;
+          right: 0;
+          bottom: 0;
+          height: 10px;
+          background: #06091a;
+          border-top: 2px solid #000;
+          z-index: 480;
+        }
+        .mobile-bottom-fill {
+          height: 100%;
+          width: 0%;
+          background: linear-gradient(90deg, var(--cyan), var(--gold));
+        }
+        #cp-toast {
+          font-size: 8.5px;
+          top: calc(var(--hud-h) + 8px);
+          padding: 6px 10px;
+        }
+      }
+
+      /* Compact Wardrobe Trigger & Non-Blocking Drawer */
+      .wardrobe-trigger {
+        position: fixed;
+        bottom: 18px;
+        left: 18px;
+        z-index: 460;
+        width: 56px;
+        height: 58px;
+        padding: 4px;
+        background: #141c47;
+        border: 3px solid #000;
+        box-shadow:
+          inset 0 0 0 2px var(--gold),
+          4px 4px 0 #000;
+        color: var(--gold);
+        cursor: pointer;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 2px;
+        transition: transform 0.08s ease, background 0.12s ease;
+      }
+      .wardrobe-trigger:hover {
+        background: #1f2b6b;
+        transform: translate(-1px, -1px);
+      }
+      .wardrobe-trigger:active {
+        transform: translate(3px, 3px);
+        box-shadow: inset 0 0 0 2px var(--gold), 1px 1px 0 #000;
+      }
+      .wardrobe-trigger.is-open {
+        background: #0d3a3a;
+        box-shadow:
+          inset 0 0 0 2px var(--cyan),
+          4px 4px 0 #000;
+        color: var(--cyan);
+      }
+      .wardrobe-trigger-label {
+        font-family: var(--font-display);
+        font-size: 6.5px;
+        line-height: 1;
+        letter-spacing: 0.04em;
+      }
+
+      .wardrobe-drawer {
+        position: fixed;
+        bottom: 84px;
+        left: 18px;
+        z-index: 470;
+        width: min(326px, calc(100vw - 24px));
+        background: #10173a;
+        border: 4px solid #000;
+        box-shadow:
+          inset 0 0 0 3px var(--cyan),
+          inset 0 0 0 5px #070b1f,
+          6px 6px 0 #000;
+        padding: 12px;
+        display: none;
+        max-height: calc(100vh - 180px);
+        overflow-y: auto;
+      }
+      .wardrobe-drawer.is-open {
+        display: block;
+      }
+      .wd-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 10px;
+        padding-bottom: 6px;
+        border-bottom: 2px solid #2b3a78;
+      }
+      .wd-title {
+        font-family: var(--font-display);
+        font-size: 8.5px;
+        color: var(--gold);
+        text-shadow: 2px 2px 0 #000;
+      }
+      .wd-close {
+        font-family: var(--font-display);
+        font-size: 8px;
+        background: #5a2232;
+        color: #fff;
+        border: 2px solid #000;
+        box-shadow: 2px 2px 0 #000;
+        padding: 3px 6px;
+        cursor: pointer;
+      }
+      .wd-preview-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 10px;
+        background: #080c20;
+        border: 3px solid #000;
+        box-shadow: inset 0 0 0 2px #2b3a78;
+        padding: 8px;
+      }
+      #wardrobe-preview {
+        width: 88px;
+        height: 92px;
+        flex-shrink: 0;
+        background: #141d4a;
+        border: 2px solid #000;
+        image-rendering: pixelated;
+        image-rendering: crisp-edges;
+      }
+      .wd-preview-meta {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .wd-preview-name {
+        font-family: var(--font-display);
+        font-size: 8px;
+        color: var(--cyan);
+      }
+      .wd-preview-summary {
+        font-size: 16px;
+        line-height: 1.15;
+        color: var(--muted);
+      }
+      .wd-preview-btns {
+        display: flex;
+        gap: 5px;
+      }
+      .wd-mini-btn {
+        font-family: var(--font-display);
+        font-size: 6.5px;
+        padding: 4px 6px;
+        background: #232f6e;
+        color: #fff;
+        border: 2px solid #000;
+        box-shadow: 2px 2px 0 #000;
+        cursor: pointer;
+      }
+      .wd-mini-btn.is-active {
+        background: var(--gold);
+        color: #161000;
+      }
+      .wd-group {
+        margin-bottom: 8px;
+      }
+      .wd-group:last-child {
+        margin-bottom: 0;
+      }
+      .wd-label {
+        font-family: var(--font-display);
+        font-size: 6.5px;
+        color: var(--amber);
+        margin-bottom: 4px;
+        display: block;
+        letter-spacing: 0.05em;
+      }
+      .wd-options {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+      }
+      .wd-opt {
+        font-family: var(--font-display);
+        font-size: 6.5px;
+        padding: 5px 7px;
+        background: #172052;
+        color: var(--muted);
+        border: 2px solid #000;
+        box-shadow: 2px 2px 0 #000;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      .wd-opt:hover {
+        color: var(--gold);
+      }
+      .wd-opt.is-selected {
+        background: var(--cyan);
+        color: #03191d;
+      }
+
+      @media (max-width: 900px) {
+        .wardrobe-trigger {
+          bottom: 16px;
+          left: 10px;
+          width: 48px;
+          height: 48px;
+        }
+        .wardrobe-drawer {
+          bottom: 72px;
+          left: 10px;
+          max-height: calc(100vh - 140px);
+        }
+      }
+
+      /* Reduced Motion Support */
+      @media (prefers-reduced-motion: reduce) {
+        .scroll-cue,
+        .press-start {
+          animation: none;
+        }
+        * {
+          transition-duration: 0.01ms !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Fixed Parallax Pixel World Canvas -->
+    <canvas id="world-canvas" aria-hidden="true"></canvas>
+
+    <!-- Optional CRT Scanline Overlay -->
+    <div class="crt-overlay" aria-hidden="true"></div>
+
+    <!-- Checkpoint Notification Toast -->
+    <div id="cp-toast" role="status" aria-live="polite"></div>
+
+    <!-- Fixed Top Arcade HUD -->
+    <header class="hud" role="banner">
+      <div class="hud-row">
+        <div class="hud-brand">PLAYER: <span>JAYOM PANCHAL</span></div>
+        <div class="hud-clock" id="hud-clock" aria-live="off">
+          [SYSTEM ONLINE // --:--:-- IST] // KARNAVATI UNIVERSITY
+        </div>
+        <div class="hud-stats">
+          <div class="hud-stat">XP: <strong id="xp-val">000</strong></div>
+          <div class="hud-stat hud-stat-hide-sm">
+            COINS: <strong id="coin-val">0/18</strong>
+          </div>
+          <div class="hud-stat">STG <strong id="stage-num">1/6</strong></div>
+          <button
+            type="button"
+            class="hud-btn hud-stat-hide-sm"
+            id="time-toggle"
+            title="Cycle Time-of-Day lighting"
+          >
+            TIME: AUTO
+          </button>
+          <button
+            type="button"
+            class="hud-btn hud-stat-hide-sm"
+            id="weather-toggle"
+            title="Cycle Weather particle layer"
+          >
+            WX: CLEAR
+          </button>
+          <button
+            type="button"
+            class="hud-btn is-muted"
+            id="sfx-toggle"
+            aria-pressed="false"
+            title="Toggle 8-bit Web Audio sound effects"
+          >
+            SFX: OFF
+          </button>
+          <button
+            type="button"
+            class="hud-btn hud-stat-hide-sm"
+            id="crt-toggle"
+            aria-pressed="false"
+            title="Toggle CRT scanlines"
+          >
+            CRT: OFF
+          </button>
+          <button
+            type="button"
+            class="hud-btn hud-mobile-toggle"
+            id="mobile-menu-btn"
+            aria-expanded="false"
+            aria-controls="mobile-drawer"
+          >
+            WARP
+          </button>
+        </div>
+      </div>
+      <div class="hud-row hud-row-secondary">
+        <nav class="hud-nav" aria-label="Stage warp navigation">
+          <button type="button" class="warp-link is-current" data-warp="0">START</button>
+          <button type="button" class="warp-link" data-warp="1">PROFILE</button>
+          <button type="button" class="warp-link" data-warp="2">QUESTS</button>
+          <button type="button" class="warp-link" data-warp="3">SKILLS</button>
+          <button type="button" class="warp-link" data-warp="4">CONSOLE</button>
+          <button type="button" class="warp-link" data-warp="5">END</button>
+        </nav>
+        <div class="hud-biome" id="hud-biome">DAWN CAMPUS</div>
+        <div class="progress-wrap" aria-label="World journey progress">
+          <div class="progress-fill" id="progress-fill"></div>
+          <div class="progress-label" id="progress-label">0% CLEARED</div>
+        </div>
+        <div class="scroll-cue" id="scroll-cue">[ SCROLL TO MOVE ▶ ]</div>
+      </div>
+    </header>
+
+    <!-- Mobile Warp Drawer -->
+    <div class="mobile-drawer" id="mobile-drawer">
+      <p class="mobile-drawer-clock" id="mobile-clock">
+        [SYSTEM ONLINE // --:--:-- IST]
+      </p>
+      <div class="mobile-drawer-links">
+        <button type="button" class="px-btn px-btn-navy px-btn-sm" data-warp="0">START</button>
+        <button type="button" class="px-btn px-btn-navy px-btn-sm" data-warp="1">PROFILE</button>
+        <button type="button" class="px-btn px-btn-navy px-btn-sm" data-warp="2">QUESTS</button>
+        <button type="button" class="px-btn px-btn-navy px-btn-sm" data-warp="3">SKILLS</button>
+        <button type="button" class="px-btn px-btn-navy px-btn-sm" data-warp="4">CONSOLE</button>
+        <button type="button" class="px-btn px-btn-navy px-btn-sm" data-warp="5">END</button>
+      </div>
+      <div class="mobile-drawer-actions" style="flex-wrap: wrap;">
+        <button type="button" class="px-btn px-btn-gold px-btn-sm" id="time-toggle-mobile">
+          TIME: AUTO
+        </button>
+        <button type="button" class="px-btn px-btn-lime px-btn-sm" id="weather-toggle-mobile">
+          WX: CLEAR
+        </button>
+        <button type="button" class="px-btn px-btn-cyan px-btn-sm" id="crt-toggle-mobile">
+          CRT: OFF
+        </button>
+      </div>
+    </div>
+
+    <!-- Main Horizontal Stage Track (Stacks vertically on mobile) -->
+    <main id="stage-viewport">
+      <div id="stage-track">
+        <!-- STAGE 1: START GATE -->
+        <section class="stage" id="start" data-stage="0" aria-label="Stage 1: Start Gate">
+          <div class="stage-inner">
+            <div class="px-panel accent-gold start-hero">
+              <div class="hero-crest" aria-hidden="true">
+                <!-- Pixel Shield Crest SVG -->
+                <svg width="44" height="44" viewBox="0 0 16 16" shape-rendering="crispEdges">
+                  <rect x="3" y="1" width="10" height="2" fill="#ffd23f" />
+                  <rect x="2" y="3" width="12" height="6" fill="#00f0ff" />
+                  <rect x="3" y="9" width="10" height="2" fill="#00b9d1" />
+                  <rect x="4" y="11" width="8" height="2" fill="#2341a3" />
+                  <rect x="6" y="13" width="4" height="2" fill="#ffd23f" />
+                  <rect x="7" y="4" width="2" height="6" fill="#09102e" />
+                  <rect x="5" y="6" width="6" height="2" fill="#09102e" />
+                  <rect x="7" y="5" width="2" height="2" fill="#5cff5c" />
+                </svg>
+              </div>
+              <span class="stage-kicker">STAGE 1 · WORLD 1-1 // START GATE</span>
+              <h1 class="hero-name">JAYOM PANCHAL</h1>
+              <p class="hero-role">
+                CSE (Cybersecurity, Deloitte Collab) @ Karnavati University
+              </p>
+              <p class="hero-loc">Ahmedabad, India · JAYOM_PANCHAL</p>
+              <div class="press-start">► PRESS SCROLL TO START ◄</div>
+              <div class="hero-actions">
+                <button type="button" class="px-btn px-btn-gold" data-warp="1">
+                  START JOURNEY ▶
+                </button>
+                <button type="button" class="px-btn px-btn-cyan" data-warp="2">
+                  VIEW QUESTS
+                </button>
+                <button type="button" class="px-btn px-btn-lime" data-warp="4">
+                  OPEN CONSOLE
+                </button>
+              </div>
+              <div class="hero-hints">
+                <span><kbd>WHEEL</kbd>Walk World</span>
+                <span><kbd>SPACE</kbd><kbd>W</kbd>Jump</span>
+                <span><kbd>◄</kbd><kbd>►</kbd>Move</span>
+                <span><kbd>SFX</kbd>8-Bit Audio</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- STAGE 2: PROFILE & GOALS CAMP -->
+        <section class="stage" id="profile" data-stage="1" aria-label="Stage 2: Profile and Goals Camp">
+          <div class="stage-inner">
+            <div class="stage-head">
+              <div>
+                <span class="stage-kicker">STAGE 2 · CHECKPOINT CAMP</span>
+                <h2 class="stage-title">PROFILE &amp; CORE OBJECTIVES</h2>
+              </div>
+              <p class="stage-sub">Karnavati University · Ahmedabad</p>
+            </div>
+            <div class="profile-grid">
+              <div class="px-panel accent-cyan profile-bio">
+                <div class="avatar-row">
+                  <div class="avatar-frame" aria-hidden="true">
+                    <svg width="48" height="48" viewBox="0 0 12 12" shape-rendering="crispEdges">
+                      <rect x="3" y="1" width="6" height="2" fill="#181c36" />
+                      <rect x="2" y="2" width="1" height="2" fill="#00f0ff" />
+                      <rect x="3" y="3" width="6" height="4" fill="#f3c49d" />
+                      <rect x="4" y="4" width="1" height="1" fill="#101530" />
+                      <rect x="7" y="4" width="1" height="1" fill="#101530" />
+                      <rect x="5" y="6" width="2" height="1" fill="#c97b63" />
+                      <rect x="2" y="7" width="8" height="4" fill="#00bcd4" />
+                      <rect x="4" y="7" width="4" height="4" fill="#f7f9ff" />
+                      <rect x="8" y="8" width="1" height="1" fill="#ffd23f" />
+                    </svg>
+                  </div>
+                  <div>
+                    <span class="meta-label">OPERATOR HANDLE</span>
+                    <div class="stage-title" style="font-size: 14px;">JAYOM_PANCHAL</div>
+                    <p class="bio-text" style="font-size: 19px; color: var(--lime); margin-top: 2px;">
+                      Security-Focused Engineer
+                    </p>
+                  </div>
+                </div>
+                <p class="bio-text">
+                  Computer Science &amp; Engineering undergraduate specializing in
+                  Cybersecurity in collaboration with Deloitte at Karnavati University,
+                  Ahmedabad. I build practical threat-awareness portals, interactive web
+                  tools, and clean single-file applications engineered for clarity and speed.
+                </p>
+                <div class="bio-meta">
+                  <div>
+                    <span class="meta-label">DEGREE TRACK</span>
+                    B.Tech CSE (Cybersecurity)
+                  </div>
+                  <div>
+                    <span class="meta-label">COLLABORATION</span>
+                    Deloitte Industry Track
+                  </div>
+                  <div>
+                    <span class="meta-label">BASE CAMP</span>
+                    Karnavati University
+                  </div>
+                  <div>
+                    <span class="meta-label">LOCATION</span>
+                    Ahmedabad, Gujarat
+                  </div>
+                </div>
+              </div>
+
+              <div class="px-panel accent-gold">
+                <span class="stage-kicker" style="color: var(--cyan); margin-bottom: 10px;">
+                  MAIN QUESTLINE · 4 CORE OBJECTIVES
+                </span>
+                <div class="goals-grid">
+                  <article class="goal-card">
+                    <div class="goal-top">
+                      <div class="goal-icon" aria-hidden="true">
+                        <svg width="20" height="20" viewBox="0 0 10 10" shape-rendering="crispEdges">
+                          <rect x="2" y="1" width="6" height="2" fill="#ffd23f" />
+                          <rect x="1" y="3" width="8" height="3" fill="#00f0ff" />
+                          <rect x="2" y="6" width="6" height="2" fill="#00a6c7" />
+                          <rect x="4" y="8" width="2" height="1" fill="#ffd23f" />
+                        </svg>
+                      </div>
+                      <h3 class="goal-title">Enterprise Security Readiness</h3>
+                    </div>
+                    <p class="goal-desc">
+                      Mastering defensive architecture, risk awareness, and real-world security workflows aligned with enterprise standards.
+                    </p>
+                  </article>
+
+                  <article class="goal-card">
+                    <div class="goal-top">
+                      <div class="goal-icon" aria-hidden="true">
+                        <svg width="20" height="20" viewBox="0 0 10 10" shape-rendering="crispEdges">
+                          <rect x="2" y="2" width="6" height="6" fill="#ff5e78" />
+                          <rect x="3" y="3" width="4" height="4" fill="#0a0f2b" />
+                          <rect x="4" y="4" width="2" height="2" fill="#ffd23f" />
+                          <rect x="4" y="0" width="2" height="2" fill="#ff5e78" />
+                          <rect x="4" y="8" width="2" height="2" fill="#ff5e78" />
+                        </svg>
+                      </div>
+                      <h3 class="goal-title">Applied Threat Intelligence</h3>
+                    </div>
+                    <p class="goal-desc">
+                      Tracking live cyber incidents, analyzing banking attack case studies, and translating threat patterns into actionable defense.
+                    </p>
+                  </article>
+
+                  <article class="goal-card">
+                    <div class="goal-top">
+                      <div class="goal-icon" aria-hidden="true">
+                        <svg width="20" height="20" viewBox="0 0 10 10" shape-rendering="crispEdges">
+                          <rect x="1" y="1" width="8" height="8" fill="#5cff5c" />
+                          <rect x="2" y="2" width="6" height="6" fill="#081b10" />
+                          <rect x="3" y="4" width="2" height="2" fill="#5cff5c" />
+                          <rect x="5" y="6" width="2" height="1" fill="#ffd23f" />
+                        </svg>
+                      </div>
+                      <h3 class="goal-title">Clean Systems Engineering</h3>
+                    </div>
+                    <p class="goal-desc">
+                      Writing crisp, maintainable, zero-bloat code across C, Java, and vanilla web stacks with strong algorithmic fundamentals.
+                    </p>
+                  </article>
+
+                  <article class="goal-card">
+                    <div class="goal-top">
+                      <div class="goal-icon" aria-hidden="true">
+                        <svg width="20" height="20" viewBox="0 0 10 10" shape-rendering="crispEdges">
+                          <rect x="4" y="1" width="2" height="8" fill="#00f0ff" />
+                          <rect x="2" y="3" width="6" height="2" fill="#00f0ff" />
+                          <rect x="3" y="2" width="4" height="1" fill="#ffd23f" />
+                          <rect x="1" y="8" width="8" height="1" fill="#a77dff" />
+                        </svg>
+                      </div>
+                      <h3 class="goal-title">Continuous Skill Progression</h3>
+                    </div>
+                    <p class="goal-desc">
+                      Leveling up daily through hands-on deployments, security labs, open-source repositories, and rapid experimentation.
+                    </p>
+                  </article>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- STAGE 3: ACTIVE DEPLOYMENTS (ARCADE QUEST CARDS) -->
+        <section class="stage" id="quests" data-stage="2" aria-label="Stage 3: Active Deployments">
+          <div class="stage-inner">
+            <div class="stage-head">
+              <div>
+                <span class="stage-kicker">STAGE 3 · QUEST BOARD</span>
+                <h2 class="stage-title">ACTIVE DEPLOYMENTS &amp; REPOS</h2>
+              </div>
+              <p class="stage-sub">Select a quest portal to launch</p>
+            </div>
+            <div class="quests-grid">
+              <!-- Quest 1: CyberWatch -->
+              <article class="quest-card" style="--quest-color: var(--coral);">
+                <div>
+                  <div class="quest-top">
+                    <div class="quest-emblem" aria-hidden="true">
+                      <svg width="30" height="30" viewBox="0 0 12 12" shape-rendering="crispEdges">
+                        <rect x="2" y="1" width="8" height="2" fill="#ff5e78" />
+                        <rect x="1" y="3" width="10" height="5" fill="#ff5e78" />
+                        <rect x="2" y="4" width="8" height="3" fill="#0a0e28" />
+                        <rect x="5" y="4" width="2" height="3" fill="#ffd23f" />
+                        <rect x="3" y="8" width="6" height="2" fill="#c7354f" />
+                        <rect x="5" y="10" width="2" height="1" fill="#ff5e78" />
+                      </svg>
+                    </div>
+                    <div>
+                      <span class="quest-tag">QUEST 01 · SECURITY PORTAL</span>
+                      <h3 class="quest-name">CyberWatch</h3>
+                    </div>
+                  </div>
+                  <p class="quest-desc" style="margin-top: 10px;">
+                    Cybersecurity awareness &amp; threat-tracking portal featuring live cyber news, banking attack case studies, hacker profiles, and a white-hat simulator.
+                  </p>
+                </div>
+                <div class="quest-actions">
+                  <a
+                    href="https://cyber-watch-gamma.vercel.app/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="px-btn px-btn-coral px-btn-sm"
+                  >
+                    LIVE DEMO ↗
+                  </a>
+                  <a
+                    href="https://github.com/jayomkp-source/CyberWatch"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="px-btn px-btn-navy px-btn-sm"
+                  >
+                    SOURCE REPO ↗
+                  </a>
+                </div>
+              </article>
+
+              <!-- Quest 2: ARAVAN AI Assistant -->
+              <article class="quest-card" style="--quest-color: var(--violet);">
+                <div>
+                  <div class="quest-top">
+                    <div class="quest-emblem" aria-hidden="true">
+                      <svg width="30" height="30" viewBox="0 0 12 12" shape-rendering="crispEdges">
+                        <rect x="3" y="1" width="6" height="6" fill="#a77dff" />
+                        <rect x="2" y="2" width="8" height="4" fill="#c3a4ff" />
+                        <rect x="3" y="4" width="2" height="2" fill="#080c24" />
+                        <rect x="7" y="4" width="2" height="2" fill="#080c24" />
+                        <rect x="3" y="4" width="1" height="1" fill="#00f0ff" />
+                        <rect x="8" y="4" width="1" height="1" fill="#00f0ff" />
+                        <rect x="4" y="7" width="4" height="3" fill="#a77dff" />
+                        <rect x="5" y="8" width="1" height="2" fill="#080c24" />
+                        <rect x="7" y="8" width="1" height="2" fill="#080c24" />
+                      </svg>
+                    </div>
+                    <div>
+                      <span class="quest-tag">QUEST 02 · AI EXPERIMENT</span>
+                      <h3 class="quest-name">ARAVAN AI Assistant</h3>
+                    </div>
+                  </div>
+                  <p class="quest-desc" style="margin-top: 10px;">
+                    Interactive AI assistant featuring a 3D holographic talking skull concept built on Google AI Studio.
+                  </p>
+                </div>
+                <div class="quest-actions">
+                  <a
+                    href="https://ai.studio/apps/bb37e1ca-c36c-4dcf-8b8a-94770235b71d"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="px-btn px-btn-gold px-btn-sm"
+                  >
+                    LAUNCH APP ↗
+                  </a>
+                </div>
+              </article>
+
+              <!-- Quest 3: Hawa Jano -->
+              <article class="quest-card" style="--quest-color: var(--cyan);">
+                <div>
+                  <div class="quest-top">
+                    <div class="quest-emblem" aria-hidden="true">
+                      <svg width="30" height="30" viewBox="0 0 12 12" shape-rendering="crispEdges">
+                        <rect x="1" y="4" width="7" height="1" fill="#00f0ff" />
+                        <rect x="8" y="3" width="2" height="1" fill="#00f0ff" />
+                        <rect x="2" y="6" width="8" height="1" fill="#7ff8ff" />
+                        <rect x="10" y="7" width="1" height="1" fill="#7ff8ff" />
+                        <rect x="3" y="8" width="5" height="1" fill="#5cff5c" />
+                        <rect x="8" y="9" width="2" height="1" fill="#5cff5c" />
+                      </svg>
+                    </div>
+                    <div>
+                      <span class="quest-tag">QUEST 03 · LIVE MONITORING</span>
+                      <h3 class="quest-name">Hawa Jano</h3>
+                    </div>
+                  </div>
+                  <p class="quest-desc" style="margin-top: 10px;">
+                    Live air quality and atmospheric monitoring web app delivering accessible environmental status checks in real time.
+                  </p>
+                </div>
+                <div class="quest-actions">
+                  <a
+                    href="https://hawa-jano.vercel.app/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="px-btn px-btn-cyan px-btn-sm"
+                  >
+                    LIVE APP ↗
+                  </a>
+                </div>
+              </article>
+
+              <!-- Quest 4: GitHub Archive -->
+              <article class="quest-card" style="--quest-color: var(--amber);">
+                <div>
+                  <div class="quest-top">
+                    <div class="quest-emblem" aria-hidden="true">
+                      <svg width="30" height="30" viewBox="0 0 12 12" shape-rendering="crispEdges">
+                        <rect x="2" y="2" width="8" height="8" fill="#ff9f1c" />
+                        <rect x="3" y="3" width="6" height="6" fill="#0a0e28" />
+                        <rect x="4" y="4" width="4" height="1" fill="#ffd23f" />
+                        <rect x="4" y="6" width="2" height="1" fill="#5cff5c" />
+                        <rect x="4" y="8" width="4" height="1" fill="#00f0ff" />
+                      </svg>
+                    </div>
+                    <div>
+                      <span class="quest-tag">QUEST 04 · CODE VAULT</span>
+                      <h3 class="quest-name">GitHub Archive</h3>
+                    </div>
+                  </div>
+                  <p class="quest-desc" style="margin-top: 10px;">
+                    Source code archive for single-file apps, security tools, experiments, and coursework labs published publicly.
+                  </p>
+                </div>
+                <div class="quest-actions">
+                  <a
+                    href="https://github.com/jayomkp-source"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="px-btn px-btn-lime px-btn-sm"
+                  >
+                    VIEW PROFILE ↗
+                  </a>
+                </div>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        <!-- STAGE 4: SKILL INVENTORY -->
+        <section class="stage" id="skills" data-stage="3" aria-label="Stage 4: Skill Inventory">
+          <div class="stage-inner">
+            <div class="px-panel accent-cyan">
+              <div class="stage-head" style="margin-bottom: 10px;">
+                <div>
+                  <span class="stage-kicker">STAGE 4 · EQUIPMENT &amp; TECH STACK</span>
+                  <h2 class="stage-title">SKILL INVENTORY (10 SLOTS)</h2>
+                </div>
+                <div class="filter-tabs" role="tablist" aria-label="Filter skills by category">
+                  <button type="button" class="filter-tab is-active" data-skill-filter="all">ALL</button>
+                  <button type="button" class="filter-tab" data-skill-filter="security">SECURITY</button>
+                  <button type="button" class="filter-tab" data-skill-filter="frontend">WEB</button>
+                  <button type="button" class="filter-tab" data-skill-filter="systems">CORE</button>
+                  <button type="button" class="filter-tab" data-skill-filter="ops">OPS</button>
+                </div>
+              </div>
+
+              <div class="inventory-grid" id="inventory-grid">
+                <!-- Populated cleanly via JS for instant click-inspect interaction -->
+              </div>
+
+              <div class="slot-inspect" id="slot-inspect" aria-live="polite">
+                <div>
+                  <div class="inspect-title" id="inspect-title">
+                    Cybersecurity Fundamentals
+                  </div>
+                  <p class="inspect-desc" id="inspect-desc">
+                    Core defensive principles, attack surface awareness, hygiene, and enterprise security readiness.
+                  </p>
+                </div>
+                <div class="inspect-tier" id="inspect-tier">CLASS: SECURITY</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- STAGE 5: CONSOLE SHRINE (INTERACTIVE CLI) -->
+        <section class="stage" id="console" data-stage="4" aria-label="Stage 5: Console Shrine">
+          <div class="stage-inner">
+            <div class="stage-head">
+              <div>
+                <span class="stage-kicker">STAGE 5 · INTERACTIVE TERMINAL</span>
+                <h2 class="stage-title">CONSOLE SHRINE</h2>
+              </div>
+              <p class="stage-sub">Type a command or tap a quick rune</p>
+            </div>
+            <div class="cli-panel">
+              <div class="cli-topbar">
+                <div class="cli-title">TERMINAL // jayom@karnavati-sec:~</div>
+                <div class="cli-chips">
+                  <button type="button" class="cli-chip" data-cmd="help">help</button>
+                  <button type="button" class="cli-chip" data-cmd="edu">edu</button>
+                  <button type="button" class="cli-chip" data-cmd="goals">goals</button>
+                  <button type="button" class="cli-chip" data-cmd="links">links</button>
+                  <button type="button" class="cli-chip" data-cmd="clear">clear</button>
+                </div>
+              </div>
+              <div class="cli-output" id="cli-output" role="log" aria-live="polite"></div>
+              <form class="cli-input-row" id="cli-form" autocomplete="off">
+                <label class="cli-prompt" for="cli-input">jayom@karnavati-sec:~$</label>
+                <input
+                  id="cli-input"
+                  class="cli-input"
+                  type="text"
+                  spellcheck="false"
+                  placeholder="type 'help' and press Enter..."
+                  aria-label="Terminal command input"
+                />
+                <button type="submit" class="cli-run-btn">RUN</button>
+              </form>
+            </div>
+          </div>
+        </section>
+
+        <!-- STAGE 6: STAGE CLEAR & CREDITS -->
+        <section class="stage" id="end" data-stage="5" aria-label="Stage 6: Stage Clear and Credits">
+          <div class="stage-inner">
+            <div class="px-panel accent-gold clear-card">
+              <!-- Pixel Trophy SVG -->
+              <svg
+                width="54"
+                height="54"
+                viewBox="0 0 16 16"
+                shape-rendering="crispEdges"
+                aria-hidden="true"
+                style="display: block; margin: 0 auto;"
+              >
+                <rect x="4" y="1" width="8" height="2" fill="#ffe885" />
+                <rect x="2" y="2" width="2" height="4" fill="#ff9f1c" />
+                <rect x="12" y="2" width="2" height="4" fill="#ff9f1c" />
+                <rect x="4" y="3" width="8" height="5" fill="#ffd23f" />
+                <rect x="5" y="8" width="6" height="2" fill="#e6a100" />
+                <rect x="7" y="10" width="2" height="3" fill="#ffd23f" />
+                <rect x="5" y="13" width="6" height="2" fill="#ff9f1c" />
+                <rect x="6" y="4" width="2" height="2" fill="#fff6cc" />
+              </svg>
+              <span class="stage-kicker">STAGE 6 · WORLD COMPLETE</span>
+              <h2 class="clear-banner">STAGE CLEAR!</h2>
+              <p class="clear-sub">
+                Thanks for exploring Jayom Panchal's 16-bit portfolio.
+              </p>
+
+              <div class="credits-row">
+                <div class="credit-box">
+                  <span class="credit-role">CREATOR &amp; DEVELOPER</span>
+                  <h3 class="credit-name">Jayom Panchal</h3>
+                  <p class="credit-note">
+                    Designed and built this interactive 16-bit portfolio, parallax biome engine, and CLI shrine.
+                  </p>
+                </div>
+                <div class="credit-box">
+                  <span class="credit-role">SPECIALIZATION &amp; CAMPUS</span>
+                  <h3 class="credit-name">Karnavati University</h3>
+                  <p class="credit-note">
+                    B.Tech CSE (Cybersecurity with Deloitte), Ahmedabad, Gujarat.
+                  </p>
+                </div>
+              </div>
+
+              <div class="clear-links">
+                <a
+                  href="https://github.com/jayomkp-source"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="px-btn px-btn-lime px-btn-sm"
+                >
+                  GITHUB ↗
+                </a>
+                <a
+                  href="https://github.com/jayomkp-source/CyberWatch"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="px-btn px-btn-navy px-btn-sm"
+                >
+                  CYBERWATCH REPO ↗
+                </a>
+                <a
+                  href="https://cyber-watch-gamma.vercel.app/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="px-btn px-btn-coral px-btn-sm"
+                >
+                  CYBERWATCH LIVE ↗
+                </a>
+                <a
+                  href="https://hawa-jano.vercel.app/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="px-btn px-btn-cyan px-btn-sm"
+                >
+                  HAWA JANO ↗
+                </a>
+                <a
+                  href="https://ai.studio/apps/bb37e1ca-c36c-4dcf-8b8a-94770235b71d"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="px-btn px-btn-gold px-btn-sm"
+                >
+                  ARAVAN AI ↗
+                </a>
+              </div>
+
+              <div class="clear-footer">
+                <span>
+                  © <span id="current-year">2026</span> JAYOM_PANCHAL · Built by Jayom Panchal
+                </span>
+                <button type="button" class="px-btn px-btn-gold px-btn-sm" data-warp="0">
+                  ↺ REPLAY FROM START
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- Compact Hero Wardrobe Trigger & Non-Blocking Drawer -->
+    <button
+      type="button"
+      class="wardrobe-trigger"
+      id="wardrobe-trigger"
+      aria-expanded="false"
+      aria-controls="wardrobe-drawer"
+      title="Customize character sprite & gear"
+    >
+      <svg width="26" height="26" viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true">
+        <rect x="5" y="1" width="2" height="1" fill="#ffd23f" />
+        <rect x="5" y="2" width="1" height="2" fill="#ffd23f" />
+        <rect x="2" y="4" width="8" height="1" fill="#ffd23f" />
+        <rect x="1" y="5" width="2" height="2" fill="#ff9f1c" />
+        <rect x="9" y="5" width="2" height="2" fill="#ff9f1c" />
+        <rect x="3" y="5" width="6" height="5" fill="#00f0ff" />
+        <rect x="5" y="5" width="2" height="5" fill="#ffffff" />
+      </svg>
+      <span class="wardrobe-trigger-label">HERO</span>
+    </button>
+
+    <aside
+      class="wardrobe-drawer"
+      id="wardrobe-drawer"
+      aria-label="Character selector and accessory customizer"
+    >
+      <div class="wd-head">
+        <span class="wd-title">HERO WARDROBE</span>
+        <button type="button" class="wd-close" id="wardrobe-close" aria-label="Close wardrobe">
+          ✕
+        </button>
+      </div>
+      <div class="wd-preview-row">
+        <canvas id="wardrobe-preview" width="88" height="92" aria-label="Live hero preview"></canvas>
+        <div class="wd-preview-meta">
+          <div class="wd-preview-name" id="wd-preview-name">MALE · JACKET</div>
+          <div class="wd-preview-summary" id="wd-preview-summary">
+            Cap: None · Shoes: Sneakers · Bag: Backpack
+          </div>
+          <div class="wd-preview-btns">
+            <button type="button" class="wd-mini-btn is-active" id="wd-walk-toggle">
+              WALK: ON
+            </button>
+            <button type="button" class="wd-mini-btn" id="wd-flip-btn">
+              FLIP
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="wd-group">
+        <span class="wd-label">CHARACTER</span>
+        <div class="wd-options" id="wd-gender"></div>
+      </div>
+      <div class="wd-group">
+        <span class="wd-label">CAPS / HEADGEAR</span>
+        <div class="wd-options" id="wd-cap"></div>
+      </div>
+      <div class="wd-group">
+        <span class="wd-label">CLOTHES</span>
+        <div class="wd-options" id="wd-outfit"></div>
+      </div>
+      <div class="wd-group">
+        <span class="wd-label">SHOES</span>
+        <div class="wd-options" id="wd-shoes"></div>
+      </div>
+      <div class="wd-group">
+        <span class="wd-label">BAGS</span>
+        <div class="wd-options" id="wd-bag"></div>
+      </div>
+    </aside>
+
+    <!-- Desktop Edge Prev/Next Buttons -->
+    <div class="edge-nav" aria-label="Stage navigation controls">
+      <button type="button" class="px-btn px-btn-navy px-btn-sm" id="prev-stage-btn" title="Previous Stage (Left Arrow)">
+        ◄ PREV
+      </button>
+      <button type="button" class="px-btn px-btn-gold px-btn-sm" id="next-stage-btn" title="Next Stage (Right Arrow)">
+        NEXT ►
+      </button>
+    </div>
+
+    <!-- Mobile Bottom Scroll Progress Bar -->
+    <div class="mobile-bottom-progress" aria-hidden="true">
+      <div class="mobile-bottom-fill" id="mobile-progress-fill"></div>
+    </div>
+
+    <!-- Virtual Scroll Spacer (drives smooth desktop horizontal scroll) -->
+    <div id="scroll-spacer" aria-hidden="true"></div>
+
+    <script>
+      (function () {
+        'use strict';
+
+        /* =====================================================================
+           1. CORE DATA & CONSTANTS
+           ===================================================================== */
+        const STAGE_NAMES = [
+          'DAWN CAMPUS',
+          'CYBER GRID',
+          'NEON THREAT ALLEY',
+          'DATA HIGHLANDS',
+          'TERMINAL CITADEL',
+          'SUNRISE SUMMIT',
+        ];
+        const TOTAL_STAGES = STAGE_NAMES.length;
+        const MOBILE_BREAKPOINT = 900;
+
+        // 6 vibrant side-scrolling biomes smoothly morphed as the player travels
+        const BIOMES = [
+          {
+            name: 'DAWN CAMPUS',
+            mood: 'DAY',
+            skyTop: '#1c2b6b',
+            skyMid: '#37489e',
+            skyLow: '#8e5a9e',
+            skyHor: '#f2957a',
+            cloud: '#d5b9e8',
+            cloudRim: '#ffd29d',
+            mtnFar: '#393275',
+            mtnTop: '#5c52a3',
+            city: '#1d2654',
+            cityEdge: '#344282',
+            hill: '#1c5a4f',
+            hillTop: '#2c826d',
+            turf: '#3ad47e',
+            turfDark: '#1f8a52',
+            dirt: '#4d3124',
+            brick: '#6e4532',
+            accent: '#00f0ff',
+            drone: false,
+          },
+          {
+            name: 'CYBER GRID',
+            mood: 'NIGHT',
+            skyTop: '#08122e',
+            skyMid: '#0d2254',
+            skyLow: '#113c75',
+            skyHor: '#00a8c7',
+            cloud: '#1c4f82',
+            cloudRim: '#00f0ff',
+            mtnFar: '#122959',
+            mtnTop: '#1d4685',
+            city: '#0b1838',
+            cityEdge: '#00c8e8',
+            hill: '#0e3b5c',
+            hillTop: '#166080',
+            turf: '#00e5ff',
+            turfDark: '#0087a8',
+            dirt: '#1e2742',
+            brick: '#2e3c63',
+            accent: '#00f0ff',
+            drone: true,
+          },
+          {
+            name: 'NEON THREAT ALLEY',
+            mood: 'SUNSET',
+            skyTop: '#170c2e',
+            skyMid: '#3a144a',
+            skyLow: '#7d2057',
+            skyHor: '#ff5e78',
+            cloud: '#6e2d68',
+            cloudRim: '#ff9f1c',
+            mtnFar: '#2e1345',
+            mtnTop: '#5c2169',
+            city: '#180d2e',
+            cityEdge: '#ff5e78',
+            hill: '#2d1c45',
+            hillTop: '#4c2d6e',
+            turf: '#ff5e78',
+            turfDark: '#b02847',
+            dirt: '#291d30',
+            brick: '#422e4a',
+            accent: '#ffd23f',
+            drone: true,
+          },
+          {
+            name: 'DATA HIGHLANDS',
+            mood: 'DAY',
+            skyTop: '#142a5e',
+            skyMid: '#23529c',
+            skyLow: '#3c85b8',
+            skyHor: '#7cf0d8',
+            cloud: '#bfeef7',
+            cloudRim: '#7cf0d8',
+            mtnFar: '#214078',
+            mtnTop: '#3e6cb0',
+            city: '#183059',
+            cityEdge: '#4fd6c8',
+            hill: '#1b635e',
+            hillTop: '#2ea18f',
+            turf: '#5cff9d',
+            turfDark: '#1ea367',
+            dirt: '#363b4f',
+            brick: '#4e5670',
+            accent: '#ffd23f',
+            drone: false,
+          },
+          {
+            name: 'TERMINAL CITADEL',
+            mood: 'NIGHT',
+            skyTop: '#061214',
+            skyMid: '#0b2626',
+            skyLow: '#114737',
+            skyHor: '#32cd32',
+            cloud: '#164234',
+            cloudRim: '#5cff5c',
+            mtnFar: '#0b2922',
+            mtnTop: '#15523b',
+            city: '#081a18',
+            cityEdge: '#32cd32',
+            hill: '#0e3628',
+            hillTop: '#196144',
+            turf: '#32cd32',
+            turfDark: '#187a24',
+            dirt: '#1b2626',
+            brick: '#2a3b3b',
+            accent: '#5cff5c',
+            drone: true,
+          },
+          {
+            name: 'SUNRISE SUMMIT',
+            mood: 'SUNSET',
+            skyTop: '#221b54',
+            skyMid: '#592e78',
+            skyLow: '#b84b76',
+            skyHor: '#ffd23f',
+            cloud: '#ffbaa6',
+            cloudRim: '#fff2a6',
+            mtnFar: '#462a6b',
+            mtnTop: '#9c4e7e',
+            city: '#241a4a',
+            cityEdge: '#ffd23f',
+            hill: '#2e3f5c',
+            hillTop: '#4c658a',
+            turf: '#ffd23f',
+            turfDark: '#cc8a00',
+            dirt: '#473026',
+            brick: '#694738',
+            accent: '#00f0ff',
+            drone: false,
+          },
+        ];
+
+        const TIME_MODES = ['AUTO', 'DAY', 'SUNSET', 'NIGHT'];
+        const WEATHER_MODES = ['CLEAR', 'RAIN', 'DATA-SNOW', 'EMBERS'];
+
+        const SKILLS = [
+          {
+            id: 'cyber-fund',
+            name: 'Cybersecurity Fundamentals',
+            cat: 'security',
+            label: 'SECURITY',
+            color: '#ff5e78',
+            desc: 'Core defensive principles, attack surface awareness, hygiene, and enterprise security readiness.',
+            icon: '<rect x="3" y="1" width="6" height="2" fill="#ffd23f"/><rect x="2" y="3" width="8" height="4" fill="#ff5e78"/><rect x="3" y="7" width="6" height="2" fill="#c7354f"/><rect x="5" y="9" width="2" height="2" fill="#ffd23f"/><rect x="5" y="4" width="2" height="3" fill="#fff"/>',
+          },
+          {
+            id: 'threat-intel',
+            name: 'Threat Intelligence',
+            cat: 'security',
+            label: 'SECURITY',
+            color: '#ff9f1c',
+            desc: 'Monitoring real-world cyber incidents, attacker TTPs, and banking breach case studies for defensive insight.',
+            icon: '<rect x="2" y="4" width="8" height="4" fill="#ff9f1c"/><rect x="3" y="3" width="6" height="6" fill="#090d24"/><rect x="4" y="4" width="4" height="4" fill="#ff5e78"/><rect x="5" y="5" width="2" height="2" fill="#ffd23f"/><rect x="5" y="1" width="2" height="2" fill="#00f0ff"/>',
+          },
+          {
+            id: 'html-css',
+            name: 'HTML5 & CSS3',
+            cat: 'frontend',
+            label: 'WEB',
+            color: '#00f0ff',
+            desc: 'Semantic markup, responsive layouts, crisp visual systems, and zero-dependency single-file web interfaces.',
+            icon: '<rect x="2" y="1" width="8" height="10" fill="#00f0ff"/><rect x="3" y="2" width="6" height="8" fill="#091638"/><rect x="4" y="3" width="4" height="1" fill="#ffd23f"/><rect x="4" y="5" width="4" height="1" fill="#00f0ff"/><rect x="4" y="7" width="3" height="1" fill="#5cff5c"/>',
+          },
+          {
+            id: 'vanilla-js',
+            name: 'Vanilla JavaScript',
+            cat: 'frontend',
+            label: 'WEB',
+            color: '#ffd23f',
+            desc: '60fps requestAnimationFrame loops, Canvas rendering, Web Audio API synthesis, and interactive DOM apps.',
+            icon: '<rect x="1" y="1" width="10" height="10" fill="#ffd23f"/><rect x="3" y="4" width="2" height="5" fill="#1a1200"/><rect x="2" y="8" width="2" height="1" fill="#1a1200"/><rect x="6" y="4" width="3" height="1" fill="#1a1200"/><rect x="6" y="5" width="1" height="2" fill="#1a1200"/><rect x="6" y="6" width="3" height="1" fill="#1a1200"/><rect x="8" y="7" width="1" height="2" fill="#1a1200"/><rect x="6" y="8" width="3" height="1" fill="#1a1200"/>',
+          },
+          {
+            id: 'c-lang',
+            name: 'C Programming',
+            cat: 'systems',
+            label: 'CORE',
+            color: '#a77dff',
+            desc: 'Structured low-level programming, memory awareness, control flow, and foundational systems engineering.',
+            icon: '<rect x="3" y="2" width="6" height="2" fill="#a77dff"/><rect x="2" y="4" width="2" height="4" fill="#a77dff"/><rect x="3" y="8" width="6" height="2" fill="#a77dff"/><rect x="7" y="4" width="2" height="1" fill="#7c56d9"/><rect x="7" y="7" width="2" height="1" fill="#7c56d9"/>',
+          },
+          {
+            id: 'java',
+            name: 'Java',
+            cat: 'systems',
+            label: 'CORE',
+            color: '#ff9f1c',
+            desc: 'Object-oriented design, modular class hierarchies, strong typing, and structured application logic.',
+            icon: '<rect x="3" y="5" width="6" height="5" fill="#ff9f1c"/><rect x="9" y="6" width="2" height="3" fill="#ffd23f"/><rect x="4" y="2" width="1" height="2" fill="#7ff8ff"/><rect x="7" y="1" width="1" height="3" fill="#7ff8ff"/><rect x="2" y="10" width="8" height="1" fill="#f7f9ff"/>',
+          },
+          {
+            id: 'algo-flow',
+            name: 'Algorithms & Flowcharts',
+            cat: 'systems',
+            label: 'CORE',
+            color: '#5cff5c',
+            desc: 'Stepwise problem decomposition, branching logic modeling, pseudocode, and clean solution flowcharts.',
+            icon: '<rect x="4" y="1" width="4" height="2" fill="#5cff5c"/><rect x="5" y="3" width="2" height="2" fill="#f7f9ff"/><rect x="3" y="5" width="6" height="2" fill="#00f0ff"/><rect x="5" y="7" width="2" height="2" fill="#f7f9ff"/><rect x="2" y="9" width="3" height="2" fill="#ffd23f"/><rect x="7" y="9" width="3" height="2" fill="#ff5e78"/>',
+          },
+          {
+            id: 'net-defense',
+            name: 'Network Defense Concepts',
+            cat: 'security',
+            label: 'SECURITY',
+            color: '#00f0ff',
+            desc: 'Layered defense thinking, segmentation basics, traffic vigilance, and protocol-level security awareness.',
+            icon: '<rect x="5" y="1" width="2" height="2" fill="#ffd23f"/><rect x="2" y="5" width="8" height="1" fill="#00f0ff"/><rect x="5" y="3" width="2" height="4" fill="#00f0ff"/><rect x="1" y="7" width="3" height="3" fill="#5cff5c"/><rect x="8" y="7" width="3" height="3" fill="#5cff5c"/>',
+          },
+          {
+            id: 'vercel',
+            name: 'Vercel Deployment',
+            cat: 'ops',
+            label: 'OPS',
+            color: '#f7f9ff',
+            desc: 'Rapid shipping of live web apps like CyberWatch and Hawa Jano with clean preview and production pipelines.',
+            icon: '<rect x="5" y="2" width="2" height="2" fill="#f7f9ff"/><rect x="4" y="4" width="4" height="2" fill="#f7f9ff"/><rect x="3" y="6" width="6" height="2" fill="#d8e0ff"/><rect x="2" y="8" width="8" height="2" fill="#00f0ff"/>',
+          },
+          {
+            id: 'git-github',
+            name: 'Git & GitHub',
+            cat: 'ops',
+            label: 'OPS',
+            color: '#ff5e78',
+            desc: 'Version control discipline, branching, collaborative workflows, and maintaining public project archives.',
+            icon: '<rect x="2" y="2" width="3" height="3" fill="#ff5e78"/><rect x="7" y="7" width="3" height="3" fill="#ff5e78"/><rect x="7" y="2" width="3" height="3" fill="#ffd23f"/><rect x="3" y="5" width="2" height="4" fill="#f7f9ff"/><rect x="5" y="7" width="2" height="1" fill="#f7f9ff"/><rect x="7" y="5" width="1" height="2" fill="#f7f9ff"/>',
+          },
+        ];
+
+        const LINKS = {
+          github: 'https://github.com/jayomkp-source',
+          cyberwatchRepo: 'https://github.com/jayomkp-source/CyberWatch',
+          cyberwatchLive: 'https://cyber-watch-gamma.vercel.app/',
+          hawaJano: 'https://hawa-jano.vercel.app/',
+          aravan: 'https://ai.studio/apps/bb37e1ca-c36c-4dcf-8b8a-94770235b71d',
+        };
+
+        /* =====================================================================
+           2. DOM REFERENCES
+           ===================================================================== */
+        const canvas = document.getElementById('world-canvas');
+        const ctx = canvas.getContext('2d');
+        const stageTrack = document.getElementById('stage-track');
+        const scrollSpacer = document.getElementById('scroll-spacer');
+        const hudClock = document.getElementById('hud-clock');
+        const mobileClock = document.getElementById('mobile-clock');
+        const xpVal = document.getElementById('xp-val');
+        const coinVal = document.getElementById('coin-val');
+        const stageNum = document.getElementById('stage-num');
+        const progressFill = document.getElementById('progress-fill');
+        const progressLabel = document.getElementById('progress-label');
+        const mobileProgressFill = document.getElementById('mobile-progress-fill');
+        const scrollCue = document.getElementById('scroll-cue');
+        const stageViewport = document.getElementById('stage-viewport');
+        const hudBiome = document.getElementById('hud-biome');
+        const timeToggle = document.getElementById('time-toggle');
+        const timeToggleMobile = document.getElementById('time-toggle-mobile');
+        const weatherToggle = document.getElementById('weather-toggle');
+        const weatherToggleMobile = document.getElementById('weather-toggle-mobile');
+        const sfxToggle = document.getElementById('sfx-toggle');
+        const crtToggle = document.getElementById('crt-toggle');
+        const crtToggleMobile = document.getElementById('crt-toggle-mobile');
+        const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+        const mobileDrawer = document.getElementById('mobile-drawer');
+        const cpToast = document.getElementById('cp-toast');
+        const warpLinks = Array.from(document.querySelectorAll('.warp-link'));
+        const prevStageBtn = document.getElementById('prev-stage-btn');
+        const nextStageBtn = document.getElementById('next-stage-btn');
+        const currentYearEl = document.getElementById('current-year');
+        const invGrid = document.getElementById('inventory-grid');
+        const inspectTitle = document.getElementById('inspect-title');
+        const inspectDesc = document.getElementById('inspect-desc');
+        const inspectTier = document.getElementById('inspect-tier');
+        const cliOutput = document.getElementById('cli-output');
+        const cliForm = document.getElementById('cli-form');
+        const cliInput = document.getElementById('cli-input');
+
+        currentYearEl.textContent = String(new Date().getFullYear());
+
+        /* =====================================================================
+           3. STATE
+           ===================================================================== */
+        let isMobile = window.innerWidth <= MOBILE_BREAKPOINT;
+        let vw = window.innerWidth;
+        let vh = window.innerHeight;
+        let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+        let targetProgress = 0;
+        let currentProgress = 0;
+        let lastProgress = 0;
+        let facing = 1; // 1 right, -1 left
+        let walkSpeed = 0;
+        let walkPhase = 0;
+        let heroJumpY = 0;
+        let heroJumpVel = 0;
+        let isJumping = false;
+        let shakeTime = 0;
+        let shakeIntensity = 0;
+        let activeStage = 0;
+        let visitedStages = new Set([0]);
+        let xp = 0;
+        let coinsCollected = 0;
+        let soundEnabled = false;
+        let crtEnabled = false;
+        let timeModeIdx = 0; // 0 AUTO, 1 DAY, 2 SUNSET, 3 NIGHT
+        let weatherModeIdx = 0; // 0 CLEAR, 1 RAIN, 2 DATA-SNOW, 3 EMBERS
+        let audioCtx = null;
+        let toastTimer = null;
+        let globalTime = 0;
+        let lastFrameTime = performance.now();
+        let blinkTimer = 3.2;
+        let isBlinking = false;
+        let reducedMotion =
+          window.matchMedia &&
+          window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+        // World entities
+        let stars = [];
+        let clouds = [];
+        let flyers = []; // birds / drones
+        let weatherDrops = [];
+        let skyline = [];
+        let hillsFar = [];
+        let hillsMid = [];
+        let trees = [];
+        let lamps = [];
+        let coins = [];
+        let particles = [];
+        let fireworks = [];
+        let shootingStar = null;
+        let shootingTimer = 5;
+        let floatingTexts = [];
+        let dustTimer = 0;
+        let fwTimer = 0;
+
+        // Character customization state (saved in localStorage)
+        const WARDROBE_OPTIONS = {
+          gender: ['MALE', 'FEMALE'],
+          cap: ['NONE', 'CYBER CAP', 'BEANIE', 'VISOR'],
+          outfits: {
+            MALE: ['HOODIE', 'JACKET', 'ARMOR VEST'],
+            FEMALE: ['CROP JACKET', 'TECH COAT', 'RUNNER SET'],
+          },
+          shoes: ['SNEAKERS', 'BOOTS', 'NEON KICKS'],
+          bag: ['NONE', 'BACKPACK', 'SLING PACK', 'DATA DRONE CASE'],
+        };
+
+        let heroConfig = {
+          gender: 'MALE',
+          cap: 'NONE',
+          outfit: 'JACKET',
+          shoes: 'SNEAKERS',
+          bag: 'BACKPACK',
+        };
+        try {
+          const saved = JSON.parse(localStorage.getItem('jp_hero_config') || 'null');
+          if (saved && WARDROBE_OPTIONS.gender.includes(saved.gender)) {
+            heroConfig.gender = saved.gender;
+            if (WARDROBE_OPTIONS.cap.includes(saved.cap)) heroConfig.cap = saved.cap;
+            if (WARDROBE_OPTIONS.outfits[saved.gender].includes(saved.outfit)) {
+              heroConfig.outfit = saved.outfit;
+            } else {
+              heroConfig.outfit = WARDROBE_OPTIONS.outfits[saved.gender][0];
+            }
+            if (WARDROBE_OPTIONS.shoes.includes(saved.shoes)) heroConfig.shoes = saved.shoes;
+            if (WARDROBE_OPTIONS.bag.includes(saved.bag)) heroConfig.bag = saved.bag;
+          }
+        } catch (_err) {
+          // ignore storage errors
+        }
+
+        function saveHeroConfig() {
+          try {
+            localStorage.setItem('jp_hero_config', JSON.stringify(heroConfig));
+          } catch (_err) {
+            // ignore storage errors
+          }
+        }
+
+        let previewWalk = true;
+        let previewFacing = 1;
+        let lastStepIndex = -1;
+        let lastStepMs = 0;
+        let birdChirpTimer = 3.2;
+        let rainGainNode = null;
+        let rainSourceStarted = false;
+
+        const SCROLL_PIXELS_PER_STAGE = 760;
+
+        /* =====================================================================
+           4. PROCEDURAL 8-BIT WEB AUDIO ENGINE (Footsteps, Birds, Rain, SFX)
+           ===================================================================== */
+        function ensureAudio() {
+          if (!audioCtx) {
+            const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+            if (!AudioContextClass) return null;
+            audioCtx = new AudioContextClass();
+          }
+          if (audioCtx.state === 'suspended') {
+            audioCtx.resume().catch(() => {});
+          }
+          return audioCtx;
+        }
+
+        function ensureRainBed() {
+          const ac = ensureAudio();
+          if (!ac || rainSourceStarted) return;
+          const bufferSize = ac.sampleRate * 2;
+          const buffer = ac.createBuffer(1, bufferSize, ac.sampleRate);
+          const data = buffer.getChannelData(0);
+          for (let i = 0; i < bufferSize; i++) {
+            data[i] = Math.random() * 2 - 1;
+          }
+          const src = ac.createBufferSource();
+          src.buffer = buffer;
+          src.loop = true;
+
+          const filter = ac.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.value = 1150;
+          filter.Q.value = 0.6;
+
+          rainGainNode = ac.createGain();
+          rainGainNode.gain.value = 0.0001;
+
+          src.connect(filter);
+          filter.connect(rainGainNode);
+          rainGainNode.connect(ac.destination);
+          src.start();
+          rainSourceStarted = true;
+        }
+
+        function updateRainAmbience() {
+          if (!rainGainNode || !audioCtx) return;
+          const shouldRain = soundEnabled && WEATHER_MODES[weatherModeIdx] === 'RAIN';
+          const targetGain = shouldRain ? 0.04 : 0.0001;
+          rainGainNode.gain.setTargetAtTime(targetGain, audioCtx.currentTime, 0.18);
+        }
+
+        function unlockAudioOnGesture() {
+          ensureAudio();
+          if (soundEnabled) {
+            ensureRainBed();
+            updateRainAmbience();
+          }
+        }
+        ['click', 'keydown', 'wheel', 'touchstart'].forEach((evt) => {
+          window.addEventListener(evt, unlockAudioOnGesture, { once: true, passive: true });
+        });
+
+        function playTone(freq, duration, type, volume, endFreq) {
+          if (!soundEnabled) return;
+          const ac = ensureAudio();
+          if (!ac) return;
+          const now = ac.currentTime;
+          const osc = ac.createOscillator();
+          const gain = ac.createGain();
+          osc.type = type || 'square';
+          osc.frequency.setValueAtTime(freq, now);
+          if (endFreq) {
+            osc.frequency.exponentialRampToValueAtTime(endFreq, now + duration);
+          }
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(volume || 0.06, now + 0.01);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+          osc.connect(gain);
+          gain.connect(ac.destination);
+          osc.start(now);
+          osc.stop(now + duration + 0.02);
+        }
+
+        function sfxFootstep(shoes) {
+          if (!soundEnabled) return;
+          const nowMs = performance.now();
+          if (nowMs - lastStepMs < 115) return;
+          lastStepMs = nowMs;
+          const jitter = 0.94 + Math.random() * 0.12;
+          if (shoes === 'BOOTS') {
+            playTone(126 * jitter, 0.06, 'triangle', 0.045, 58);
+          } else if (shoes === 'NEON KICKS') {
+            playTone(315 * jitter, 0.04, 'square', 0.022, 165);
+          } else {
+            playTone(215 * jitter, 0.038, 'triangle', 0.032, 118);
+          }
+        }
+
+        function sfxBirdChirp() {
+          if (!soundEnabled) return;
+          const notes = 2 + (Math.random() > 0.55 ? 1 : 0);
+          const base = 2150 + Math.random() * 650;
+          for (let i = 0; i < notes; i++) {
+            setTimeout(() => {
+              const f0 = base + i * (180 + Math.random() * 140);
+              playTone(f0, 0.055, 'sine', 0.022, f0 * (1.28 + Math.random() * 0.15));
+            }, i * (85 + Math.floor(Math.random() * 25)));
+          }
+        }
+
+        function sfxCoin() {
+          playTone(987, 0.07, 'square', 0.055);
+          setTimeout(() => playTone(1319, 0.14, 'square', 0.055), 55);
+        }
+
+        function sfxCheckpoint() {
+          playTone(523, 0.08, 'square', 0.05);
+          setTimeout(() => playTone(659, 0.08, 'square', 0.05), 70);
+          setTimeout(() => playTone(784, 0.08, 'square', 0.05), 140);
+          setTimeout(() => playTone(1046, 0.2, 'square', 0.055), 210);
+        }
+
+        function sfxClick() {
+          playTone(620, 0.045, 'square', 0.04, 480);
+        }
+
+        function sfxEquip() {
+          playTone(520, 0.04, 'square', 0.04, 780);
+          setTimeout(() => playTone(880, 0.05, 'triangle', 0.045, 1120), 40);
+        }
+
+        function sfxWarp() {
+          playTone(300, 0.14, 'triangle', 0.07, 920);
+        }
+
+        function sfxJump() {
+          playTone(260, 0.12, 'square', 0.055, 620);
+        }
+
+        function sfxTerminal() {
+          playTone(840, 0.04, 'square', 0.03, 1020);
+        }
+
+        function sfxClearFanfare() {
+          const notes = [523, 659, 784, 1046, 784, 1046, 1318];
+          const delays = [0, 90, 180, 270, 390, 480, 580];
+          notes.forEach((n, i) => {
+            setTimeout(() => playTone(n, i === notes.length - 1 ? 0.36 : 0.09, 'square', 0.055), delays[i]);
+          });
+        }
+
+        /* =====================================================================
+           5. LIVE IST CLOCK
+           ===================================================================== */
+        const istFormatter = new Intl.DateTimeFormat('en-GB', {
+          timeZone: 'Asia/Kolkata',
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+          hour12: false,
+        });
+
+        function updateClock() {
+          const timeStr = istFormatter.format(new Date());
+          hudClock.textContent = `[SYSTEM ONLINE // ${timeStr} IST] // KARNAVATI UNIVERSITY`;
+          if (mobileClock) {
+            mobileClock.textContent = `[SYSTEM ONLINE // ${timeStr} IST]`;
+          }
+        }
+        updateClock();
+        setInterval(updateClock, 1000);
+
+        /* =====================================================================
+           6. HUD HELPERS
+           ===================================================================== */
+        function addXP(amount) {
+          xp += amount;
+          xpVal.textContent = String(xp).padStart(3, '0');
+        }
+
+        function showToast(msg) {
+          cpToast.textContent = msg;
+          cpToast.classList.add('is-visible');
+          clearTimeout(toastTimer);
+          toastTimer = setTimeout(() => {
+            cpToast.classList.remove('is-visible');
+          }, 2100);
+        }
+
+        function setSound(enabled) {
+          soundEnabled = enabled;
+          sfxToggle.setAttribute('aria-pressed', String(enabled));
+          sfxToggle.textContent = enabled ? 'SFX: ON' : 'SFX: OFF';
+          sfxToggle.classList.toggle('is-active', enabled);
+          sfxToggle.classList.toggle('is-muted', !enabled);
+          if (enabled) {
+            ensureAudio();
+            ensureRainBed();
+            sfxCheckpoint();
+          }
+          updateRainAmbience();
+        }
+
+        function setCRT(enabled) {
+          crtEnabled = enabled;
+          document.body.classList.toggle('crt-enabled', enabled);
+          crtToggle.setAttribute('aria-pressed', String(enabled));
+          crtToggle.textContent = enabled ? 'CRT: ON' : 'CRT: OFF';
+          crtToggle.classList.toggle('is-active', enabled);
+          crtToggleMobile.textContent = enabled ? 'CRT: ON' : 'CRT: OFF';
+          sfxClick();
+        }
+
+        function cycleTimeMode() {
+          timeModeIdx = (timeModeIdx + 1) % TIME_MODES.length;
+          const label = `TIME: ${TIME_MODES[timeModeIdx]}`;
+          timeToggle.textContent = label;
+          timeToggleMobile.textContent = label;
+          showToast(`LIGHTING: ${TIME_MODES[timeModeIdx]}`);
+          sfxClick();
+        }
+
+        function cycleWeatherMode() {
+          weatherModeIdx = (weatherModeIdx + 1) % WEATHER_MODES.length;
+          const label = `WX: ${WEATHER_MODES[weatherModeIdx]}`;
+          weatherToggle.textContent = label;
+          weatherToggleMobile.textContent = label;
+          showToast(`WEATHER: ${WEATHER_MODES[weatherModeIdx]}`);
+          initWeatherDrops();
+          updateRainAmbience();
+          sfxClick();
+        }
+
+        function triggerShake(duration, intensity) {
+          if (reducedMotion) return;
+          shakeTime = Math.max(shakeTime, duration || 0.22);
+          shakeIntensity = Math.max(shakeIntensity, intensity || 6);
+        }
+
+        function triggerJump() {
+          if (isJumping) return;
+          isJumping = true;
+          heroJumpVel = 390;
+          sfxJump();
+          const groundY = isMobile ? vh - 46 : vh - 86;
+          const heroScreenX = isMobile
+            ? 28 + currentProgress * (vw - 56)
+            : vw * 0.16 + currentProgress * (vw * 0.08);
+          spawnBurst(heroScreenX, groundY - 4, '#dbe2ff', 7);
+        }
+
+        timeToggle.addEventListener('click', cycleTimeMode);
+        timeToggleMobile.addEventListener('click', cycleTimeMode);
+        weatherToggle.addEventListener('click', cycleWeatherMode);
+        weatherToggleMobile.addEventListener('click', cycleWeatherMode);
+        sfxToggle.addEventListener('click', () => setSound(!soundEnabled));
+        crtToggle.addEventListener('click', () => setCRT(!crtEnabled));
+        crtToggleMobile.addEventListener('click', () => setCRT(!crtEnabled));
+
+        mobileMenuBtn.addEventListener('click', () => {
+          const open = mobileDrawer.classList.toggle('is-open');
+          mobileMenuBtn.setAttribute('aria-expanded', String(open));
+          sfxClick();
+        });
+
+        /* =====================================================================
+           7. SKILL INVENTORY BUILDER & INTERACTION
+           ===================================================================== */
+        let selectedSkillId = SKILLS[0].id;
+        let currentSkillFilter = 'all';
+
+        function renderInventory() {
+          invGrid.innerHTML = '';
+          SKILLS.forEach((skill) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'skill-slot';
+            if (skill.id === selectedSkillId) btn.classList.add('is-selected');
+            if (currentSkillFilter !== 'all' && skill.cat !== currentSkillFilter) {
+              btn.classList.add('is-hidden');
+            }
+            btn.style.setProperty('--slot-color', skill.color);
+            btn.setAttribute('aria-pressed', String(skill.id === selectedSkillId));
+            btn.innerHTML = `
+              <div class="slot-icon" aria-hidden="true">
+                <svg width="36" height="36" viewBox="0 0 12 12" shape-rendering="crispEdges">${skill.icon}</svg>
+              </div>
+              <div class="slot-name">${skill.name}</div>
+              <div class="slot-cat">${skill.label}</div>
+            `;
+            btn.addEventListener('click', () => {
+              selectedSkillId = skill.id;
+              inspectTitle.textContent = skill.name;
+              inspectDesc.textContent = skill.desc;
+              inspectTier.textContent = `CLASS: ${skill.label}`;
+              Array.from(invGrid.children).forEach((el) => {
+                el.classList.remove('is-selected');
+                el.setAttribute('aria-pressed', 'false');
+              });
+              btn.classList.add('is-selected');
+              btn.setAttribute('aria-pressed', 'true');
+              sfxClick();
+            });
+            invGrid.appendChild(btn);
+          });
+        }
+        renderInventory();
+
+        document.querySelectorAll('[data-skill-filter]').forEach((tab) => {
+          tab.addEventListener('click', () => {
+            currentSkillFilter = tab.getAttribute('data-skill-filter');
+            document.querySelectorAll('[data-skill-filter]').forEach((t) =>
+              t.classList.toggle('is-active', t === tab)
+            );
+            renderInventory();
+            sfxClick();
+          });
+        });
+
+        /* =====================================================================
+           8. INTERACTIVE CLI CONSOLE SHRINE
+           ===================================================================== */
+        const cmdHistory = [];
+        let historyIdx = -1;
+
+        function appendCliLine(text, cls, allowHtml) {
+          const p = document.createElement('p');
+          p.className = 'cli-line' + (cls ? ' ' + cls : '');
+          if (allowHtml) {
+            p.innerHTML = text;
+          } else {
+            p.textContent = text;
+          }
+          cliOutput.appendChild(p);
+          cliOutput.scrollTop = cliOutput.scrollHeight;
+        }
+
+        const wardrobeTrigger = document.getElementById('wardrobe-trigger');
+        const wardrobeDrawer = document.getElementById('wardrobe-drawer');
+        const wardrobeClose = document.getElementById('wardrobe-close');
+        const wdPreviewCanvas = document.getElementById('wardrobe-preview');
+        const wdPreviewCtx = wdPreviewCanvas.getContext('2d');
+        const wdPreviewName = document.getElementById('wd-preview-name');
+        const wdPreviewSummary = document.getElementById('wd-preview-summary');
+        const wdWalkToggle = document.getElementById('wd-walk-toggle');
+        const wdFlipBtn = document.getElementById('wd-flip-btn');
+        const wdGenderBox = document.getElementById('wd-gender');
+        const wdCapBox = document.getElementById('wd-cap');
+        const wdOutfitBox = document.getElementById('wd-outfit');
+        const wdShoesBox = document.getElementById('wd-shoes');
+        const wdBagBox = document.getElementById('wd-bag');
+
+        function toggleWardrobe(forceOpen) {
+          const next =
+            typeof forceOpen === 'boolean'
+              ? forceOpen
+              : !wardrobeDrawer.classList.contains('is-open');
+          wardrobeDrawer.classList.toggle('is-open', next);
+          wardrobeTrigger.classList.toggle('is-open', next);
+          wardrobeTrigger.setAttribute('aria-expanded', String(next));
+          sfxClick();
+        }
+
+        wardrobeTrigger.addEventListener('click', () => toggleWardrobe());
+        wardrobeClose.addEventListener('click', () => toggleWardrobe(false));
+
+        wdWalkToggle.addEventListener('click', () => {
+          previewWalk = !previewWalk;
+          wdWalkToggle.textContent = previewWalk ? 'WALK: ON' : 'WALK: OFF';
+          wdWalkToggle.classList.toggle('is-active', previewWalk);
+          sfxClick();
+        });
+        wdFlipBtn.addEventListener('click', () => {
+          previewFacing *= -1;
+          sfxClick();
+        });
+
+        function renderWardrobeControls() {
+          wdPreviewName.textContent = `${heroConfig.gender} · ${heroConfig.outfit}`;
+          wdPreviewSummary.textContent = `Cap: ${heroConfig.cap} · Shoes: ${heroConfig.shoes} · Bag: ${heroConfig.bag}`;
+
+          const fillGroup = (el, items, current, onPick) => {
+            el.innerHTML = '';
+            items.forEach((item) => {
+              const b = document.createElement('button');
+              b.type = 'button';
+              b.className = 'wd-opt' + (item === current ? ' is-selected' : '');
+              b.textContent = item;
+              b.setAttribute('aria-pressed', String(item === current));
+              b.addEventListener('click', () => {
+                onPick(item);
+                saveHeroConfig();
+                renderWardrobeControls();
+                sfxEquip();
+              });
+              el.appendChild(b);
+            });
+          };
+
+          fillGroup(wdGenderBox, WARDROBE_OPTIONS.gender, heroConfig.gender, (g) => {
+            if (heroConfig.gender !== g) {
+              heroConfig.gender = g;
+              // Auto-switch to gender-matched default outfit to prevent invalid states
+              heroConfig.outfit = WARDROBE_OPTIONS.outfits[g][0];
+            }
+          });
+          fillGroup(wdCapBox, WARDROBE_OPTIONS.cap, heroConfig.cap, (c) => {
+            heroConfig.cap = c;
+          });
+          fillGroup(
+            wdOutfitBox,
+            WARDROBE_OPTIONS.outfits[heroConfig.gender],
+            heroConfig.outfit,
+            (o) => {
+              heroConfig.outfit = o;
+            }
+          );
+          fillGroup(wdShoesBox, WARDROBE_OPTIONS.shoes, heroConfig.shoes, (sh) => {
+            heroConfig.shoes = sh;
+          });
+          fillGroup(wdBagBox, WARDROBE_OPTIONS.bag, heroConfig.bag, (bg) => {
+            heroConfig.bag = bg;
+          });
+        }
+        renderWardrobeControls();
+
+        function bootConsole() {
+          appendCliLine('JAYOM_PANCHAL CONSOLE SHRINE — READY', 'is-gold');
+          appendCliLine("Type 'help' for available commands, or tap a quick rune above.", '');
+        }
+        bootConsole();
+
+        function runCommand(raw) {
+          const trimmed = raw.trim();
+          if (!trimmed) return;
+          const cmd = trimmed.toLowerCase();
+          cmdHistory.unshift(trimmed);
+          historyIdx = -1;
+
+          appendCliLine(`jayom@karnavati-sec:~$ ${trimmed}`, 'is-cmd');
+          sfxTerminal();
+
+          switch (cmd) {
+            case 'help':
+              appendCliLine('AVAILABLE COMMANDS:', 'is-gold');
+              appendCliLine('  help    — show this command guide');
+              appendCliLine('  edu     — academic track & specialization');
+              appendCliLine('  goals   — list the 4 core engineering objectives');
+              appendCliLine('  links   — open verified project & GitHub portals');
+              appendCliLine('  clear   — clear console buffer');
+              appendCliLine('  credits — show creator credit');
+              appendCliLine('  hero    — open character wardrobe customizer');
+              appendCliLine('  time    — cycle time-of-day (AUTO/DAY/SUNSET/NIGHT)');
+              appendCliLine('  weather — cycle weather (CLEAR/RAIN/DATA-SNOW/EMBERS)');
+              appendCliLine('  whoami  — operator profile summary');
+              appendCliLine('  date    — current IST clock readout');
+              break;
+            case 'hero':
+            case 'wardrobe':
+              toggleWardrobe(true);
+              appendCliLine('Opened Hero Wardrobe customizer.', 'is-gold');
+              break;
+            case 'edu':
+              appendCliLine('EDUCATION & SPECIALIZATION:', 'is-gold');
+              appendCliLine('  Institution : Karnavati University, Ahmedabad');
+              appendCliLine('  Program     : B.Tech CSE (Cybersecurity)');
+              appendCliLine('  Industry    : Collaboration with Deloitte');
+              appendCliLine('  Focus       : Defensive Security, Threat Intel & Clean Systems');
+              break;
+            case 'goals':
+              appendCliLine('CORE OBJECTIVES (STAGE 2):', 'is-gold');
+              appendCliLine('  [1] Enterprise Security Readiness');
+              appendCliLine('  [2] Applied Threat Intelligence');
+              appendCliLine('  [3] Clean Systems Engineering');
+              appendCliLine('  [4] Continuous Skill Progression');
+              break;
+            case 'links':
+              appendCliLine('ACTIVE PORTALS:', 'is-gold');
+              appendCliLine(
+                `  GitHub Archive  : <a href="${LINKS.github}" target="_blank" rel="noopener noreferrer">${LINKS.github}</a>`,
+                '',
+                true
+              );
+              appendCliLine(
+                `  CyberWatch Repo : <a href="${LINKS.cyberwatchRepo}" target="_blank" rel="noopener noreferrer">${LINKS.cyberwatchRepo}</a>`,
+                '',
+                true
+              );
+              appendCliLine(
+                `  CyberWatch Live : <a href="${LINKS.cyberwatchLive}" target="_blank" rel="noopener noreferrer">${LINKS.cyberwatchLive}</a>`,
+                '',
+                true
+              );
+              appendCliLine(
+                `  Hawa Jano Live  : <a href="${LINKS.hawaJano}" target="_blank" rel="noopener noreferrer">${LINKS.hawaJano}</a>`,
+                '',
+                true
+              );
+              appendCliLine(
+                `  ARAVAN AI App   : <a href="${LINKS.aravan}" target="_blank" rel="noopener noreferrer">${LINKS.aravan}</a>`,
+                '',
+                true
+              );
+              break;
+            case 'credits':
+              appendCliLine('CREDITS:', 'is-gold');
+              appendCliLine('  Creator & Sole Developer : Jayom Panchal');
+              appendCliLine('  Institution              : Karnavati University, Ahmedabad');
+              break;
+            case 'time':
+              cycleTimeMode();
+              appendCliLine(`Time-of-day set to ${TIME_MODES[timeModeIdx]}.`, 'is-gold');
+              break;
+            case 'weather':
+              cycleWeatherMode();
+              appendCliLine(`Weather set to ${WEATHER_MODES[weatherModeIdx]}.`, 'is-gold');
+              break;
+            case 'jump':
+              triggerJump();
+              appendCliLine('BOING! Hero jumped.', 'is-gold');
+              break;
+            case 'whoami':
+              appendCliLine('JAYOM_PANCHAL — CSE (Cybersecurity with Deloitte) @ Karnavati University, Ahmedabad.');
+              break;
+            case 'date':
+              appendCliLine(`IST TIME: ${istFormatter.format(new Date())} IST`);
+              break;
+            case 'clear':
+              cliOutput.innerHTML = '';
+              break;
+            case 'sfx':
+              setSound(!soundEnabled);
+              appendCliLine(`8-bit audio toggled ${soundEnabled ? 'ON' : 'OFF'}.`, 'is-gold');
+              break;
+            case 'crt':
+              setCRT(!crtEnabled);
+              appendCliLine(`CRT scanlines toggled ${crtEnabled ? 'ON' : 'OFF'}.`, 'is-gold');
+              break;
+            default:
+              appendCliLine(`command not found: '${trimmed}'. Type 'help' to list commands.`, 'is-coral');
+          }
+        }
+
+        cliForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          runCommand(cliInput.value);
+          cliInput.value = '';
+        });
+
+        cliInput.addEventListener('keydown', (e) => {
+          if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            if (cmdHistory.length > 0) {
+              historyIdx = Math.min(cmdHistory.length - 1, historyIdx + 1);
+              cliInput.value = cmdHistory[historyIdx];
+            }
+          } else if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            if (historyIdx > 0) {
+              historyIdx -= 1;
+              cliInput.value = cmdHistory[historyIdx];
+            } else {
+              historyIdx = -1;
+              cliInput.value = '';
+            }
+          }
+        });
+
+        document.querySelectorAll('.cli-chip').forEach((chip) => {
+          chip.addEventListener('click', () => {
+            const cmd = chip.getAttribute('data-cmd');
+            runCommand(cmd);
+            cliInput.focus({ preventScroll: true });
+          });
+        });
+
+        /* =====================================================================
+           9. WORLD GENERATION & CANVAS RESIZING
+           ===================================================================== */
+        function mulberry32(a) {
+          return function () {
+            let t = (a += 0x6d2b79f5);
+            t = Math.imul(t ^ (t >>> 15), t | 1);
+            t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+            return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+          };
+        }
+
+        function buildWorldEntities() {
+          const rand = mulberry32(20261228);
+
+          stars = [];
+          for (let i = 0; i < 110; i++) {
+            stars.push({
+              x: rand() * 2400,
+              y: rand() * 0.56,
+              size: rand() > 0.8 ? 4 : rand() > 0.4 ? 3 : 2,
+              phase: rand() * Math.PI * 2,
+              speed: 1.4 + rand() * 2.5,
+              color: rand() > 0.72 ? '#00f0ff' : rand() > 0.52 ? '#ffd23f' : '#ffffff',
+            });
+          }
+
+          clouds = [];
+          for (let i = 0; i < 14; i++) {
+            clouds.push({
+              x: rand() * 2600,
+              y: 0.14 + rand() * 0.28,
+              w: 68 + Math.floor(rand() * 58),
+              speed: 6 + rand() * 10,
+              tint: rand() > 0.5 ? '#56479e' : '#6c4996',
+            });
+          }
+
+          // Distant stepped mountain silhouettes
+          hillsFar = [];
+          for (let x = 0; x < 2400; x += 64) {
+            hillsFar.push({
+              x,
+              w: 96 + Math.floor(rand() * 70),
+              h: 95 + Math.floor(rand() * 120),
+            });
+          }
+
+          // Cyber/Academic Skyline silhouettes
+          skyline = [];
+          let bx = 0;
+          while (bx < 2800) {
+            const bw = 42 + Math.floor(rand() * 58);
+            const bh = 64 + Math.floor(rand() * 145);
+            const hasAntenna = rand() > 0.58;
+            const hasDome = !hasAntenna && rand() > 0.65;
+            const windows = [];
+            for (let wy = 14; wy < bh - 20; wy += 16) {
+              for (let wx = 8; wx < bw - 10; wx += 14) {
+                if (rand() > 0.42) {
+                  windows.push({
+                    x: wx,
+                    y: wy,
+                    color: rand() > 0.78 ? '#00f0ff' : rand() > 0.25 ? '#ffd23f' : '#ff9f1c',
+                  });
+                }
+              }
+            }
+            skyline.push({ x: bx, w: bw, h: bh, hasAntenna, hasDome, windows });
+            bx += bw + 10 + Math.floor(rand() * 26);
+          }
+
+          // Midground rolling hills
+          hillsMid = [];
+          for (let x = 0; x < 2600; x += 110) {
+            hillsMid.push({
+              x,
+              w: 150 + Math.floor(rand() * 70),
+              h: 42 + Math.floor(rand() * 56),
+            });
+          }
+
+          // Foreground pixel trees
+          trees = [];
+          for (let x = 40; x < 7200; x += 190 + Math.floor(rand() * 140)) {
+            trees.push({
+              x,
+              type: rand() > 0.42 ? 'pine' : 'round',
+              h: 56 + Math.floor(rand() * 34),
+            });
+          }
+
+          // Streetlamps placed gracefully along track
+          lamps = [];
+          for (let x = 180; x < 7200; x += 420) {
+            lamps.push({ x });
+          }
+
+          // Ambient birds / security drones
+          flyers = [];
+          for (let i = 0; i < 7; i++) {
+            flyers.push({
+              x: rand() * 2000,
+              y: 0.16 + rand() * 0.28,
+              speed: 24 + rand() * 34,
+              phase: rand() * Math.PI * 2,
+              dir: rand() > 0.2 ? 1 : -1,
+            });
+          }
+
+          initWeatherDrops();
+
+          // Collectible pixel coins/packets across stages (18 total)
+          coins = [];
+          for (let i = 0; i < 18; i++) {
+            const p = 0.055 + i * (0.89 / 17);
+            const arc = Math.sin(i * 1.15) * 28;
+            coins.push({
+              p,
+              yOffset: 42 + Math.abs(arc),
+              collected: false,
+              phase: i * 0.7,
+              isPacket: i % 3 === 1,
+            });
+          }
+        }
+
+        function initWeatherDrops() {
+          weatherDrops = [];
+          const mode = WEATHER_MODES[weatherModeIdx];
+          const count = mode === 'RAIN' ? 95 : mode === 'DATA-SNOW' ? 68 : mode === 'EMBERS' ? 52 : 0;
+          for (let i = 0; i < count; i++) {
+            weatherDrops.push({
+              x: Math.random() * vw,
+              y: Math.random() * vh,
+              speed: mode === 'RAIN' ? 420 + Math.random() * 190 : 45 + Math.random() * 55,
+              drift: mode === 'RAIN' ? -95 : mode === 'DATA-SNOW' ? (Math.random() - 0.5) * 32 : (Math.random() - 0.5) * 28,
+              size: mode === 'RAIN' ? 2 : 3 + Math.floor(Math.random() * 3),
+              phase: Math.random() * Math.PI * 2,
+              char: Math.random() > 0.5 ? '1' : '0',
+            });
+          }
+        }
+
+        function resizeCanvas() {
+          isMobile = window.innerWidth <= MOBILE_BREAKPOINT;
+          vw = window.innerWidth;
+          vh = window.innerHeight;
+          dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+          canvas.width = Math.floor(vw * dpr);
+          canvas.height = Math.floor(vh * dpr);
+          canvas.style.width = vw + 'px';
+          canvas.style.height = vh + 'px';
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          ctx.imageSmoothingEnabled = false;
+
+          if (!isMobile) {
+            const totalScroll = (TOTAL_STAGES - 1) * SCROLL_PIXELS_PER_STAGE;
+            scrollSpacer.style.height = vh + totalScroll + 'px';
+            syncScrollProgress();
+          } else {
+            mobileDrawer.classList.remove('is-open');
+            mobileMenuBtn.setAttribute('aria-expanded', 'false');
+          }
+        }
+
+        /* =====================================================================
+           10. SCROLL, KEYBOARD & WARP NAVIGATION
+           ===================================================================== */
+        function syncScrollProgress() {
+          if (isMobile) {
+            const maxY = Math.max(1, document.documentElement.scrollHeight - vh);
+            targetProgress = Math.max(0, Math.min(1, window.scrollY / maxY));
+          } else {
+            const maxY = Math.max(1, scrollSpacer.offsetHeight - vh);
+            targetProgress = Math.max(0, Math.min(1, window.scrollY / maxY));
+          }
+        }
+
+        window.addEventListener('scroll', syncScrollProgress, { passive: true });
+        window.addEventListener('resize', resizeCanvas);
+
+        function warpToStage(idx) {
+          const clamped = Math.max(0, Math.min(TOTAL_STAGES - 1, idx));
+          sfxWarp();
+          triggerShake(0.22, 6);
+          if (isMobile) {
+            const el = document.querySelector(`[data-stage="${clamped}"]`);
+            if (el) {
+              const top = el.getBoundingClientRect().top + window.scrollY - 66;
+              window.scrollTo({ top, behavior: 'smooth' });
+            }
+            mobileDrawer.classList.remove('is-open');
+            mobileMenuBtn.setAttribute('aria-expanded', 'false');
+          } else {
+            const maxY = Math.max(1, scrollSpacer.offsetHeight - vh);
+            const targetY = (clamped / (TOTAL_STAGES - 1)) * maxY;
+            window.scrollTo({ top: targetY, behavior: 'smooth' });
+          }
+        }
+
+        document.querySelectorAll('[data-warp]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const idx = Number(btn.getAttribute('data-warp'));
+            warpToStage(idx);
+          });
+        });
+
+        prevStageBtn.addEventListener('click', () => warpToStage(activeStage - 1));
+        nextStageBtn.addEventListener('click', () => warpToStage(activeStage + 1));
+
+        window.addEventListener('keydown', (e) => {
+          if (
+            document.activeElement &&
+            (document.activeElement.tagName === 'INPUT' ||
+              document.activeElement.tagName === 'TEXTAREA')
+          ) {
+            return;
+          }
+          if (e.key === ' ' || e.key === 'w' || e.key === 'W') {
+            e.preventDefault();
+            triggerJump();
+            return;
+          }
+          if (isMobile) return;
+          const step = SCROLL_PIXELS_PER_STAGE * 0.32;
+          if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
+            window.scrollBy({ top: step, behavior: 'auto' });
+          } else if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
+            window.scrollBy({ top: -step, behavior: 'auto' });
+          } else if (e.key === 'Home') {
+            warpToStage(0);
+          } else if (e.key === 'End') {
+            warpToStage(TOTAL_STAGES - 1);
+          }
+        });
+
+        function handleStageChange(newStage) {
+          if (newStage === activeStage) return;
+          activeStage = newStage;
+          stageNum.textContent = `${activeStage + 1}/${TOTAL_STAGES}`;
+          hudBiome.textContent = BIOMES[activeStage].name;
+          warpLinks.forEach((link, idx) => {
+            link.classList.toggle('is-current', idx === activeStage);
+          });
+
+          if (!visitedStages.has(activeStage)) {
+            visitedStages.add(activeStage);
+            addXP(50);
+            showToast(`CHECKPOINT: ${STAGE_NAMES[activeStage]} (+50 XP)`);
+            if (activeStage === TOTAL_STAGES - 1) {
+              sfxClearFanfare();
+              spawnFireworkBurst(vw * 0.25, vh * 0.25);
+              spawnFireworkBurst(vw * 0.75, vh * 0.22);
+            } else {
+              sfxCheckpoint();
+            }
+          }
+          if (activeStage === TOTAL_STAGES - 1) {
+            scrollCue.textContent = '[ ★ STAGE CLEAR! ★ ]';
+          } else if (activeStage === 0) {
+            scrollCue.textContent = '[ SCROLL TO MOVE ▶ ]';
+          } else {
+            scrollCue.textContent = '[ ◄ SCROLL ► ]';
+          }
+        }
+
+        /* =====================================================================
+           11. COLOR LERPING, BIOMES, PIXEL-ART SPRITES & WEATHER
+           ===================================================================== */
+        function hexToRgb(hex) {
+          const clean = hex.replace('#', '');
+          const n = parseInt(clean, 16);
+          return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+        }
+
+        function lerpColor(a, b, t) {
+          const c1 = hexToRgb(a);
+          const c2 = hexToRgb(b);
+          const r = Math.round(c1[0] + (c2[0] - c1[0]) * t);
+          const g = Math.round(c1[1] + (c2[1] - c1[1]) * t);
+          const bl = Math.round(c1[2] + (c2[2] - c1[2]) * t);
+          return `rgb(${r},${g},${bl})`;
+        }
+
+        function getActivePalette() {
+          const pos = currentProgress * (TOTAL_STAGES - 1);
+          const idx0 = Math.min(TOTAL_STAGES - 1, Math.floor(pos));
+          const idx1 = Math.min(TOTAL_STAGES - 1, idx0 + 1);
+          const frac = pos - idx0;
+          const b0 = BIOMES[idx0];
+          const b1 = BIOMES[idx1];
+
+          const pal = {
+            skyTop: lerpColor(b0.skyTop, b1.skyTop, frac),
+            skyMid: lerpColor(b0.skyMid, b1.skyMid, frac),
+            skyLow: lerpColor(b0.skyLow, b1.skyLow, frac),
+            skyHor: lerpColor(b0.skyHor, b1.skyHor, frac),
+            cloud: lerpColor(b0.cloud, b1.cloud, frac),
+            cloudRim: lerpColor(b0.cloudRim, b1.cloudRim, frac),
+            mtnFar: lerpColor(b0.mtnFar, b1.mtnFar, frac),
+            mtnTop: lerpColor(b0.mtnTop, b1.mtnTop, frac),
+            city: lerpColor(b0.city, b1.city, frac),
+            cityEdge: lerpColor(b0.cityEdge, b1.cityEdge, frac),
+            hill: lerpColor(b0.hill, b1.hill, frac),
+            hillTop: lerpColor(b0.hillTop, b1.hillTop, frac),
+            turf: lerpColor(b0.turf, b1.turf, frac),
+            turfDark: lerpColor(b0.turfDark, b1.turfDark, frac),
+            dirt: lerpColor(b0.dirt, b1.dirt, frac),
+            brick: lerpColor(b0.brick, b1.brick, frac),
+            accent: lerpColor(b0.accent, b1.accent, frac),
+            drone: b0.drone,
+            mood: TIME_MODES[timeModeIdx] === 'AUTO' ? b0.mood : TIME_MODES[timeModeIdx],
+          };
+
+          // Apply explicit Time-of-Day override cleanly
+          const mode = TIME_MODES[timeModeIdx];
+          if (mode === 'DAY') {
+            pal.skyTop = '#1f56b8';
+            pal.skyMid = '#3b82d6';
+            pal.skyLow = '#6bb4e8';
+            pal.skyHor = '#bfe8ff';
+            pal.cloud = '#ffffff';
+            pal.cloudRim = '#cceeff';
+          } else if (mode === 'SUNSET') {
+            pal.skyTop = '#1d1447';
+            pal.skyMid = '#5c266e';
+            pal.skyLow = '#c74c6b';
+            pal.skyHor = '#ffae42';
+            pal.cloud = '#8c4178';
+            pal.cloudRim = '#ffd23f';
+          } else if (mode === 'NIGHT') {
+            pal.skyTop = '#050817';
+            pal.skyMid = '#0d1438';
+            pal.skyLow = '#1a1f52';
+            pal.skyHor = '#2d2569';
+            pal.cloud = '#232859';
+            pal.cloudRim = '#4f63b8';
+          }
+          return pal;
+        }
+
+        function px(x, y, w, h, color) {
+          ctx.fillStyle = color;
+          ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+        }
+
+        function drawSky(groundY, pal) {
+          const bands = [
+            { stop: 0, color: pal.skyTop },
+            { stop: 0.3, color: pal.skyMid },
+            { stop: 0.62, color: pal.skyLow },
+            { stop: 0.85, color: pal.skyHor },
+          ];
+          for (let i = 0; i < bands.length; i++) {
+            const y0 = Math.floor(bands[i].stop * groundY);
+            const y1 = i < bands.length - 1 ? Math.floor(bands[i + 1].stop * groundY) : groundY;
+            px(0, y0, vw, y1 - y0 + 1, bands[i].color);
+          }
+
+          // Twinkling stars (bright at NIGHT, faint at SUNSET, hidden at DAY)
+          const starVisibility = pal.mood === 'NIGHT' ? 1 : pal.mood === 'SUNSET' ? 0.55 : 0;
+          if (starVisibility > 0) {
+            const scrollX = currentProgress * 120;
+            for (let i = 0; i < stars.length; i++) {
+              const s = stars[i];
+              const sx = (((s.x - scrollX * 0.15) % (vw + 80)) + (vw + 80)) % (vw + 80) - 40;
+              const sy = s.y * groundY;
+              const twinkle = (0.45 + 0.55 * Math.sin(globalTime * s.speed + s.phase)) * starVisibility;
+              if (twinkle > 0.25) {
+                ctx.globalAlpha = twinkle;
+                px(sx, sy, s.size, s.size, s.color);
+                if (s.size === 4 && twinkle > 0.8) {
+                  px(sx - 3, sy + 1, 10, 2, s.color);
+                  px(sx + 1, sy - 3, 2, 10, s.color);
+                }
+              }
+            }
+            ctx.globalAlpha = 1;
+          }
+
+          // Shooting star in dark skies
+          if (shootingStar && pal.mood !== 'DAY') {
+            for (let i = 0; i < 6; i++) {
+              ctx.globalAlpha = 1 - i * 0.15;
+              px(
+                shootingStar.x - i * 7,
+                shootingStar.y - i * 3,
+                Math.max(1, 4 - Math.floor(i * 0.4)),
+                Math.max(1, 4 - Math.floor(i * 0.4)),
+                i === 0 ? '#ffffff' : '#00f0ff'
+              );
+            }
+            ctx.globalAlpha = 1;
+          }
+
+          // Celestial body: Sun (DAY/SUNSET) or Moon (NIGHT)
+          const orbX = vw * 0.82 - currentProgress * 75;
+          const orbY =
+            pal.mood === 'SUNSET'
+              ? Math.max(150, groundY * 0.52)
+              : Math.max(98, groundY * 0.22);
+          if (pal.mood === 'DAY') {
+            ctx.globalAlpha = 0.2;
+            px(orbX - 18, orbY - 18, 84, 84, '#fff7aa');
+            ctx.globalAlpha = 1;
+            px(orbX, orbY + 8, 48, 32, '#ffd23f');
+            px(orbX + 8, orbY, 32, 48, '#ffd23f');
+            px(orbX + 8, orbY + 8, 32, 32, '#ffffff');
+          } else if (pal.mood === 'SUNSET') {
+            ctx.globalAlpha = 0.2;
+            px(orbX - 20, orbY - 20, 88, 88, '#ff9f1c');
+            ctx.globalAlpha = 1;
+            px(orbX, orbY + 8, 48, 32, '#ff5e3a');
+            px(orbX + 8, orbY, 32, 48, '#ff9f1c');
+            px(orbX + 8, orbY + 8, 32, 32, '#ffd23f');
+          } else {
+            ctx.globalAlpha = 0.14;
+            px(orbX - 24, orbY - 24, 96, 96, '#ffe89a');
+            ctx.globalAlpha = 0.2;
+            px(orbX - 10, orbY - 10, 68, 68, '#ffe89a');
+            ctx.globalAlpha = 1;
+            px(orbX, orbY + 8, 48, 32, '#ffd23f');
+            px(orbX + 8, orbY, 32, 48, '#ffd23f');
+            px(orbX + 6, orbY + 6, 36, 36, '#fff2b0');
+            px(orbX + 14, orbY + 14, 6, 6, '#e5b82e');
+            px(orbX + 28, orbY + 26, 8, 6, '#e5b82e');
+            px(orbX + 18, orbY + 30, 4, 4, '#e5b82e');
+          }
+        }
+
+        function drawClouds(groundY, pal) {
+          const wrapW = vw + 260;
+          for (let i = 0; i < clouds.length; i++) {
+            const c = clouds[i];
+            const rawX = c.x + globalTime * c.speed - currentProgress * 220;
+            const cx = ((rawX % wrapW) + wrapW) % wrapW - 130;
+            const cy = c.y * groundY;
+            const w = c.w;
+            px(cx, cy, w, 16, pal.cloud);
+            px(cx + 12, cy - 10, w - 28, 12, pal.cloud);
+            px(cx + 22, cy - 16, Math.max(18, w - 50), 8, pal.cloud);
+            px(cx + 4, cy + 12, w - 8, 4, pal.cloudRim);
+          }
+        }
+
+        function drawFlyers(groundY, pal) {
+          const wrapW = vw + 160;
+          for (let i = 0; i < flyers.length; i++) {
+            const f = flyers[i];
+            const fx = (((f.x + globalTime * f.speed * f.dir) % wrapW) + wrapW) % wrapW - 80;
+            const fy = f.y * groundY + Math.sin(globalTime * 3 + f.phase) * 8;
+            if (pal.drone || pal.mood === 'NIGHT') {
+              // Pixel security drone
+              px(fx, fy, 12, 6, '#263259');
+              px(fx + 2, fy + 2, 4, 2, '#00f0ff');
+              const blink = Math.sin(globalTime * 9 + i) > 0;
+              px(fx + 8, fy + 2, 3, 2, blink ? '#ff5e78' : '#731e2c');
+              px(fx + 2, fy - 2, 8, 2, '#a7b4e0');
+            } else {
+              // Flapping pixel bird
+              const wingUp = Math.sin(globalTime * 9 + f.phase) > 0;
+              px(fx + 4, fy + 2, 4, 3, '#101530');
+              px(fx, fy + (wingUp ? -2 : 4), 4, 2, '#101530');
+              px(fx + 8, fy + (wingUp ? -2 : 4), 4, 2, '#101530');
+            }
+          }
+        }
+
+        function drawMountains(groundY, pal) {
+          const wrapW = 2400;
+          const offset = currentProgress * 460;
+          for (let pass = 0; pass < 2; pass++) {
+            for (let i = 0; i < hillsFar.length; i++) {
+              const h = hillsFar[i];
+              const x = h.x + pass * wrapW - (offset % wrapW);
+              if (x + h.w < -40 || x > vw + 40) continue;
+              const top = groundY - h.h;
+              px(x, top + 28, h.w, h.h - 28, pal.mtnFar);
+              px(x + 16, top + 12, h.w - 32, 20, pal.mtnFar);
+              px(x + 30, top, Math.max(18, h.w - 60), 16, pal.mtnTop);
+            }
+          }
+        }
+
+        function drawSkyline(groundY, pal) {
+          const wrapW = 2800;
+          const offset = currentProgress * 920;
+          const winLit = pal.mood === 'NIGHT' ? 1 : pal.mood === 'SUNSET' ? 0.85 : 0.3;
+          for (let pass = 0; pass < 2; pass++) {
+            for (let i = 0; i < skyline.length; i++) {
+              const b = skyline[i];
+              const x = b.x + pass * wrapW - (offset % wrapW);
+              if (x + b.w < -40 || x > vw + 40) continue;
+              const y = groundY - b.h;
+              px(x, y, b.w, b.h, pal.city);
+              px(x, y, 4, b.h, pal.cityEdge);
+              if (b.hasAntenna) {
+                px(x + b.w / 2 - 2, y - 24, 4, 24, pal.cityEdge);
+                const blink = Math.sin(globalTime * 4 + i) > 0;
+                px(x + b.w / 2 - 3, y - 28, 6, 6, blink ? '#ff5e78' : '#5e1a28');
+              } else if (b.hasDome) {
+                px(x + 8, y - 10, b.w - 16, 10, pal.city);
+                px(x + 14, y - 18, b.w - 28, 8, pal.cityEdge);
+              }
+              ctx.globalAlpha = winLit;
+              for (let j = 0; j < b.windows.length; j++) {
+                const win = b.windows[j];
+                px(x + win.x, y + win.y, 6, 8, win.color);
+              }
+              ctx.globalAlpha = 1;
+            }
+          }
+        }
+
+        function drawMidHills(groundY, pal) {
+          const wrapW = 2600;
+          const offset = currentProgress * 1550;
+          for (let pass = 0; pass < 2; pass++) {
+            for (let i = 0; i < hillsMid.length; i++) {
+              const h = hillsMid[i];
+              const x = h.x + pass * wrapW - (offset % wrapW);
+              if (x + h.w < -40 || x > vw + 40) continue;
+              px(x, groundY - h.h, h.w, h.h, pal.hill);
+              px(x + 18, groundY - h.h - 10, h.w - 36, 12, pal.hillTop);
+            }
+          }
+        }
+
+        function drawTreesAndLamps(groundY, worldOffset, pal) {
+          for (let i = 0; i < trees.length; i++) {
+            const t = trees[i];
+            const x = t.x - worldOffset * 0.85;
+            if (x < -80 || x > vw + 80) continue;
+            if (t.type === 'pine') {
+              px(x + 14, groundY - 22, 10, 22, '#5a3921');
+              px(x, groundY - 34, 38, 16, pal.hill);
+              px(x + 4, groundY - 50, 30, 18, pal.hillTop);
+              px(x + 9, groundY - 64, 20, 16, pal.turfDark);
+              px(x + 14, groundY - 72, 10, 10, pal.turf);
+            } else {
+              px(x + 16, groundY - 28, 10, 28, '#5a3921');
+              px(x + 4, groundY - 54, 34, 28, pal.hillTop);
+              px(x + 10, groundY - 62, 22, 14, pal.turfDark);
+              px(x + 14, groundY - 54, 6, 6, '#ff5e78');
+              px(x + 26, groundY - 46, 5, 5, '#ffd23f');
+            }
+          }
+
+          const lampGlow = pal.mood === 'NIGHT' ? 0.16 : pal.mood === 'SUNSET' ? 0.11 : 0;
+          for (let i = 0; i < lamps.length; i++) {
+            const lx = lamps[i].x - worldOffset;
+            if (lx < -100 || lx > vw + 100) continue;
+            px(lx, groundY - 84, 6, 84, '#232c52');
+            px(lx - 4, groundY - 12, 14, 12, '#141a36');
+            px(lx - 8, groundY - 88, 22, 6, '#394885');
+            px(lx - 4, groundY - 82, 14, 10, pal.mood === 'DAY' ? '#8ea0c7' : '#ffd23f');
+            if (lampGlow > 0) {
+              px(lx, groundY - 80, 6, 6, '#fff7cc');
+              ctx.globalAlpha = lampGlow;
+              px(lx - 26, groundY - 72, 58, 72, '#ffd23f');
+              ctx.globalAlpha = lampGlow * 0.65;
+              px(lx - 44, groundY - 40, 94, 40, '#ffd23f');
+              ctx.globalAlpha = 1;
+            }
+          }
+        }
+
+        function drawStageLandmarks(groundY, worldOffset, totalWorldSpan) {
+          for (let i = 0; i < TOTAL_STAGES; i++) {
+            const fx = (i / (TOTAL_STAGES - 1)) * totalWorldSpan + 160 - worldOffset;
+            if (fx < -120 || fx > vw + 120) continue;
+            const reached = visitedStages.has(i);
+            const wave = Math.round(Math.sin(globalTime * 5 + i) * 3);
+
+            px(fx, groundY - 72, 6, 72, '#3c4a7d');
+            px(fx - 4, groundY - 10, 14, 10, '#222b52');
+            px(fx - 2, groundY - 78, 10, 8, reached ? '#ffd23f' : '#ff5e78');
+            const fc = reached ? '#32cd32' : '#ff5e78';
+            px(fx + 6, groundY - 70 + wave * 0.2, 24, 14, fc);
+            px(fx + 30, groundY - 67 + wave * 0.4, 10, 8, reached ? '#ffd23f' : '#ff8c9e');
+            px(fx + 10, groundY - 66 + wave * 0.2, 6, 6, '#081228');
+
+            if (i === 1) {
+              const cx = fx + 62;
+              px(cx - 10, groundY - 6, 26, 6, '#5a3921');
+              px(cx - 6, groundY - 10, 18, 6, '#7d4c2a');
+              const flicker = Math.round(Math.sin(globalTime * 14) * 4);
+              px(cx - 4, groundY - 22 + flicker * 0.5, 14, 14, '#ff5e3a');
+              px(cx, groundY - 28 + flicker, 8, 16, '#ffd23f');
+              px(cx + 2, groundY - 20, 4, 8, '#fff7cc');
+            }
+          }
+        }
+
+        function drawGround(groundY, worldOffset, pal) {
+          const tile = 32;
+          const startX = -(worldOffset % tile);
+
+          px(0, groundY, vw, 12, pal.turf);
+          px(0, groundY + 12, vw, 8, pal.turfDark);
+          px(0, groundY + 20, vw, vh - groundY - 20, pal.dirt);
+
+          for (let x = startX - tile; x < vw + tile; x += tile) {
+            px(x + 6, groundY - 4, 4, 4, pal.turf);
+            px(x + 20, groundY - 3, 4, 3, pal.turfDark);
+            px(x + 2, groundY + 24, 28, 18, pal.brick);
+            px(x + 2, groundY + 24, 28, 3, pal.turfDark);
+            px(x + 14, groundY + 46, 28, 18, pal.brick);
+            px(x, groundY + 72, 18, 4, pal.accent);
+            px(x + 20, groundY + 72, 6, 4, pal.turf);
+          }
+          px(0, groundY + 20, vw, 3, '#000000');
+        }
+
+        function drawWeather(dt, groundY) {
+          const mode = WEATHER_MODES[weatherModeIdx];
+          if (mode === 'CLEAR' || reducedMotion) return;
+
+          for (let i = 0; i < weatherDrops.length; i++) {
+            const d = weatherDrops[i];
+            if (mode === 'RAIN') {
+              d.x += d.drift * dt;
+              d.y += d.speed * dt;
+              if (d.y > groundY) {
+                if (Math.random() > 0.72) {
+                  px(d.x, groundY - 2, 5, 2, '#00f0ff');
+                }
+                d.y = -12;
+                d.x = Math.random() * (vw + 160);
+              }
+              px(d.x, d.y, 2, 10, '#7fe8ff');
+            } else if (mode === 'DATA-SNOW') {
+              d.x += (d.drift + Math.sin(globalTime * 2 + d.phase) * 14) * dt;
+              d.y += d.speed * dt;
+              if (d.y > vh) {
+                d.y = -8;
+                d.x = Math.random() * vw;
+              }
+              px(d.x, d.y, d.size, d.size, d.char === '1' ? '#00f0ff' : '#ffffff');
+            } else if (mode === 'EMBERS') {
+              d.x += (d.drift + Math.sin(globalTime * 3 + d.phase) * 18) * dt;
+              d.y -= d.speed * dt;
+              if (d.y < 0) {
+                d.y = groundY + Math.random() * 20;
+                d.x = Math.random() * vw;
+              }
+              const col = d.char === '1' ? '#ffd23f' : '#ff5e3a';
+              px(d.x, d.y, d.size, d.size, col);
+            }
+          }
+        }
+
+        function drawCoins(groundY, heroScreenX, heroY, worldOffset, totalWorldSpan) {
+          for (let i = 0; i < coins.length; i++) {
+            const c = coins[i];
+            if (c.collected) continue;
+            const worldX = c.p * totalWorldSpan + 180;
+            const sx = worldX - worldOffset;
+            const sy = groundY - c.yOffset + Math.sin(globalTime * 4 + c.phase) * 5;
+
+            const heroCenterY = heroY - 24;
+            if (!isMobile && Math.abs(sx - heroScreenX) < 34 && Math.abs(sy - heroCenterY) < 46) {
+              c.collected = true;
+              coinsCollected++;
+              coinVal.textContent = `${coinsCollected}/${coins.length}`;
+              addXP(c.isPacket ? 15 : 10);
+              sfxCoin();
+              spawnBurst(sx, sy, c.isPacket ? '#00f0ff' : '#ffd23f', 10);
+              floatingTexts.push({
+                x: sx,
+                y: sy - 10,
+                text: c.isPacket ? '+15 XP' : '+10 XP',
+                life: 0.9,
+              });
+              continue;
+            }
+            if (sx < -30 || sx > vw + 30) continue;
+
+            if (c.isPacket) {
+              // Glowing cyber data-packet diamond
+              px(sx - 8, sy - 8, 16, 16, '#000');
+              px(sx - 6, sy - 6, 12, 12, '#00f0ff');
+              px(sx - 3, sy - 3, 6, 6, '#ffffff');
+            } else {
+              const spin = Math.abs(Math.cos(globalTime * 4.5 + c.phase));
+              const cw = Math.max(4, Math.round(spin * 16));
+              const ox = sx - cw / 2;
+              px(ox - 2, sy - 10, cw + 4, 20, '#000');
+              px(ox, sy - 8, cw, 16, '#ffd23f');
+              if (cw >= 8) {
+                px(ox + 2, sy - 6, cw - 4, 12, '#ff9f1c');
+                px(ox + 3, sy - 5, 2, 10, '#fff7cc');
+              }
+            }
+          }
+        }
+
+        function drawRectOn(targetCtx, x, y, w, h, color) {
+          targetCtx.fillStyle = color;
+          targetCtx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+        }
+
+        function drawCharacterSprite(targetCtx, x, feetY, s, opts) {
+          const {
+            dir,
+            moving,
+            phase,
+            jumping,
+            blink,
+            config,
+            time,
+          } = opts;
+          const isFemale = config.gender === 'FEMALE';
+          const stride = moving ? Math.sin(phase) : 0;
+          const bob = jumping
+            ? 0
+            : moving
+            ? Math.abs(Math.cos(phase)) * -Math.max(2, s * 1.2)
+            : reducedMotion
+            ? 0
+            : Math.sin(time * 3.2) * (s * 0.55);
+
+          targetCtx.save();
+          targetCtx.translate(Math.round(x), Math.round(feetY + bob));
+          targetCtx.scale(dir, 1);
+
+          const ox = -6 * s;
+          const oy = -19 * s;
+          const r = (rx, ry, rw, rh, col) =>
+            drawRectOn(targetCtx, ox + rx * s, oy + ry * s, rw * s, rh * s, col);
+
+          // 1. BAGS (behind hero)
+          if (config.bag === 'BACKPACK') {
+            r(-2.2, 8.2, 3.2, 6, '#4c2c7a');
+            r(-2.2, 7.2, 2.2, 2, '#a77dff');
+            r(-1.2, 10.5, 1.4, 1.2, '#ffd23f');
+            r(-1.2, 6.2, 1, 1, '#5cff5c');
+          } else if (config.bag === 'DATA DRONE CASE') {
+            r(-2.4, 8.8, 3.2, 4.8, '#5f6f8a');
+            r(-2, 9.4, 2.2, 3.2, '#99adc9');
+            r(-1.4, 10.4, 1, 1, '#00f0ff');
+            // Hovering mini companion drone
+            const dy = Math.sin(time * 6) * 0.9;
+            r(-5.8, 2.4 + dy, 3.2, 1.8, '#263259');
+            r(-5.2, 2.9 + dy, 1.2, 0.9, '#00f0ff');
+            r(-3.8, 2.9 + dy, 0.8, 0.8, Math.sin(time * 10) > 0 ? '#ffd23f' : '#ff5e78');
+            r(-5.2, 1.8 + dy, 2, 0.6, '#c2ccf0');
+          }
+
+          // 2. SHOES PALETTE
+          let shoeMain = '#ffffff';
+          let shoeBack = '#ff5e78';
+          let shoeSole = '#182042';
+          if (config.shoes === 'BOOTS') {
+            shoeMain = '#6e4528';
+            shoeBack = '#4a2c16';
+            shoeSole = '#ff9f1c';
+          } else if (config.shoes === 'NEON KICKS') {
+            shoeMain = '#11162b';
+            shoeBack = '#00f0ff';
+            shoeSole = '#00f0ff';
+          }
+
+          // 3. LEGS (with walk swing or jump tuck)
+          const leftLegShift = jumping ? 1.8 : Math.round(stride * 2.2);
+          const rightLegShift = jumping ? -1.4 : -leftLegShift;
+          const tuckY = jumping ? -1.2 : 0;
+          const pantBack = isFemale
+            ? config.outfit === 'RUNNER SET'
+              ? '#f3c49d'
+              : '#1f2647'
+            : '#25325c';
+          const pantFront = isFemale
+            ? config.outfit === 'RUNNER SET'
+              ? '#f3c49d'
+              : '#303b6b'
+            : '#364985';
+
+          // Back leg + shoe
+          r(3 + rightLegShift, 14.5 + tuckY, 2.4, 2.8, pantBack);
+          r(2.8 + rightLegShift, 17 + tuckY, 3.6, 1.3, shoeBack);
+          r(2.8 + rightLegShift, 18.2 + tuckY, 3.6, 0.7, shoeSole);
+          // Front leg + shoe
+          r(6.4 + leftLegShift, 14.5 + tuckY, 2.4, 2.8, pantFront);
+          r(6.2 + leftLegShift, 17 + tuckY, 3.6, 1.3, shoeMain);
+          r(6.2 + leftLegShift, 18.2 + tuckY, 3.6, 0.7, shoeSole);
+
+          if (isFemale && config.outfit === 'RUNNER SET') {
+            r(2.4, 13.6, 7.2, 2.2, '#1b2c6b');
+            r(2.4, 15.2, 7.2, 0.6, '#ffd23f');
+          }
+
+          // 4. TORSO / GENDER-MATCHED CLOTHES
+          const torsoW = isFemale ? 6.8 : 8;
+          const torsoX = isFemale ? 2.6 : 2;
+          let armCol = '#00f0ff';
+
+          if (!isFemale) {
+            if (config.outfit === 'HOODIE') {
+              r(torsoX, 8, torsoW, 6.6, '#394b7d');
+              r(torsoX + 2.2, 8.2, 3.6, 2.4, '#4f65a3');
+              r(torsoX + 1.2, 12.2, 5.6, 2, '#243157');
+              r(torsoX + 3, 8.6, 0.6, 2.4, '#ffffff');
+              r(torsoX + 4.4, 8.6, 0.6, 2.4, '#ffffff');
+              r(torsoX + 6, 9.6, 1, 1, '#ffd23f');
+              armCol = '#4f65a3';
+            } else if (config.outfit === 'ARMOR VEST') {
+              r(torsoX, 8, torsoW, 6.6, '#232c45');
+              r(torsoX + 0.6, 8.2, 6.8, 5.4, '#4b5a78');
+              r(torsoX + 2.6, 9.4, 2.8, 1.2, '#00f0ff');
+              r(torsoX + 0.2, 7.8, 2.4, 1.8, '#ffd23f');
+              r(torsoX + 5.4, 7.8, 2.4, 1.8, '#ffd23f');
+              r(torsoX, 13.6, 8, 1.1, '#1a2033');
+              armCol = '#3b4763';
+            } else {
+              // MALE JACKET
+              r(torsoX, 8, torsoW, 6.6, '#00b9d1');
+              r(torsoX + 3, 8, 3, 6.6, '#ffffff');
+              r(torsoX, 8, 2, 6.6, '#00f0ff');
+              r(torsoX + 6, 10, 1, 1, '#ffd23f');
+              armCol = '#00f0ff';
+            }
+          } else {
+            if (config.outfit === 'TECH COAT') {
+              r(torsoX, 8, torsoW, 8.2, '#4a2a7a');
+              r(torsoX + 1.8, 8, 3.2, 5.6, '#ffffff');
+              r(torsoX + 0.2, 14.8, 6.4, 0.8, '#00f0ff');
+              r(torsoX + 0.4, 8.2, 1.2, 7, '#a77dff');
+              r(torsoX + 5.4, 9.6, 0.8, 0.8, '#5cff5c');
+              armCol = '#6c42ab';
+            } else if (config.outfit === 'RUNNER SET') {
+              r(torsoX, 8, torsoW, 5.8, '#1b2c6b');
+              r(torsoX + 2.4, 8, 2.2, 5.8, '#ffd23f');
+              r(torsoX + 0.4, 9.8, 1.2, 3.4, '#00f0ff');
+              r(torsoX + 5.4, 9.8, 1.2, 3.4, '#00f0ff');
+              armCol = '#00f0ff';
+            } else {
+              // FEMALE CROP JACKET
+              r(torsoX, 8, torsoW, 4.8, '#ff5e78');
+              r(torsoX + 2.2, 8.2, 2.4, 5.4, '#ffffff');
+              r(torsoX, 12.2, torsoW, 0.9, '#ffd23f');
+              r(torsoX + 5.2, 9.4, 0.9, 0.9, '#00f0ff');
+              armCol = '#ff7a90';
+            }
+          }
+
+          // Cross-body Sling Pack strap (in front of torso)
+          if (config.bag === 'SLING PACK') {
+            r(torsoX + 0.4, 8.2, 1.4, 1.4, '#00f0ff');
+            r(torsoX + 1.8, 9.6, 1.4, 1.4, '#00f0ff');
+            r(torsoX + 3.2, 11, 1.4, 1.4, '#00f0ff');
+            r(torsoX + 4.4, 12.2, 2.2, 2, '#1e2742');
+            r(torsoX + 4.9, 12.7, 1.2, 0.9, '#ff5e78');
+          }
+
+          // Swinging arm
+          r(4 - leftLegShift * 0.55, 9, 2.1, 3.8, armCol);
+          r(4 - leftLegShift * 0.55, 12.4, 2.1, 1.5, '#f3c49d');
+
+          // Scarf collar detail
+          const scarfWag = moving ? -2.8 : -0.8;
+          r(torsoX, 7.6, torsoW, 1.2, '#ffd23f');
+          r(scarfWag + 0.2, 8, 2.6, 1.3, '#ff9f1c');
+
+          // 5. HEAD & HAIR (Distinct Male vs Female silhouettes)
+          const skin = isFemale ? '#f7cdb0' : '#f3c49d';
+          r(2.6, 2.7, 6.8, 5, skin);
+
+          if (isFemale) {
+            // Flowing ponytail peeking behind head
+            const ponyWag = moving ? Math.sin(phase) * 0.7 : 0;
+            r(0.2, 2.6, 2.4, 4.4, '#2f1f54');
+            r(-0.8, 4.2 + ponyWag * 0.4, 1.8, 4.2, '#472a7a');
+            r(0.8, 3.2, 1.4, 1.2, '#ff5e78'); // hair tie
+            // Top hair frame
+            r(2.2, 0.7, 7.6, 2.3, '#2f1f54');
+            r(7.2, 1.6, 2.4, 1.6, '#ff5e78'); // side highlight
+            r(2.2, 2.5, 1.6, 3.8, '#2f1f54');
+          } else {
+            // Spiky male hair
+            r(2, 0.5, 8, 2.5, '#171e42');
+            r(1.5, 2, 2, 3, '#171e42');
+            r(7, 0, 3, 1.8, '#00f0ff');
+            r(3.5, -0.4, 3, 1.3, '#171e42');
+          }
+
+          // Eyes (with blink & female lash accent)
+          if (!blink) {
+            r(7, 4.5, 1.2, 1.5, '#0a0f26');
+            r(7.3, 4.5, 0.6, 0.65, isFemale ? '#ff8fa8' : '#00f0ff');
+            if (isFemale) {
+              r(8.1, 4.2, 0.8, 0.5, '#0a0f26');
+            }
+          } else {
+            r(6.8, 5.2, 1.8, 0.6, '#0a0f26');
+          }
+
+          // 6. CAPS / HEADGEAR
+          if (config.cap === 'CYBER CAP') {
+            r(2, 0.2, 8, 2.6, '#1b2b6b');
+            r(2.4, -0.3, 7, 1, '#314bb5');
+            r(5.8, 2.2, 6, 1.1, '#00f0ff'); // glowing brim
+            r(8.4, 1, 1.1, 0.9, '#ffd23f');
+          } else if (config.cap === 'BEANIE') {
+            r(2, -0.4, 8, 2.8, '#ff5e78');
+            r(4.8, -1.6, 2.4, 1.5, '#ffd23f'); // pom
+            r(1.8, 1.8, 8.4, 1.4, '#ffd23f'); // ribbed cuff
+          } else if (config.cap === 'VISOR') {
+            r(2.2, 2.2, 7.6, 1, '#1a2038');
+            r(6, 4.2, 4.4, 1.8, '#00f0ff'); // glowing cyber visor lens
+            r(6.4, 4.4, 2, 0.6, '#ffffff');
+          }
+
+          targetCtx.restore();
+        }
+
+        function drawHero(x, groundY, pal) {
+          const s = isMobile ? 2 : 3;
+          const moving = walkSpeed > 0.002 && !reducedMotion && !isJumping;
+          const heroY = groundY - heroJumpY;
+
+          // Character lantern halo during NIGHT / SUNSET
+          if (pal.mood === 'NIGHT' || pal.mood === 'SUNSET') {
+            const gAlpha = pal.mood === 'NIGHT' ? 0.16 : 0.09;
+            ctx.globalAlpha = gAlpha;
+            px(x - 42, heroY - 64, 84, 72, '#ffd23f');
+            ctx.globalAlpha = gAlpha * 0.7;
+            px(x - 24, heroY - 50, 48, 48, '#fff2b0');
+            ctx.globalAlpha = 1;
+          }
+
+          // Ground shadow shrinks smoothly while airborne
+          const shScale = Math.max(0.45, 1 - heroJumpY / 160);
+          ctx.globalAlpha = 0.35 * shScale;
+          px(x - 16 * shScale, groundY - 3, 32 * shScale, 7, '#000');
+          ctx.globalAlpha = 1;
+
+          drawCharacterSprite(ctx, x, heroY, s, {
+            dir: facing,
+            moving,
+            phase: walkPhase,
+            jumping: isJumping,
+            blink: isBlinking,
+            config: heroConfig,
+            time: globalTime,
+          });
+        }
+
+        function spawnBurst(x, y, color, count) {
+          for (let i = 0; i < count; i++) {
+            const ang = Math.random() * Math.PI * 2;
+            const spd = 40 + Math.random() * 110;
+            particles.push({
+              x,
+              y,
+              vx: Math.cos(ang) * spd,
+              vy: Math.sin(ang) * spd - 30,
+              life: 0.45 + Math.random() * 0.35,
+              maxLife: 0.8,
+              size: 4 + Math.floor(Math.random() * 3),
+              color,
+            });
+          }
+        }
+
+        function spawnFireworkBurst(x, y) {
+          const palette = ['#ffd23f', '#00f0ff', '#ff5e78', '#5cff5c', '#a77dff'];
+          const color = palette[Math.floor(Math.random() * palette.length)];
+          for (let i = 0; i < 18; i++) {
+            const ang = (Math.PI * 2 * i) / 18;
+            const spd = 55 + Math.random() * 80;
+            fireworks.push({
+              x,
+              y,
+              vx: Math.cos(ang) * spd,
+              vy: Math.sin(ang) * spd,
+              life: 1.0 + Math.random() * 0.4,
+              color,
+            });
+          }
+        }
+
+        function updateParticles(dt) {
+          for (let i = particles.length - 1; i >= 0; i--) {
+            const p = particles[i];
+            p.x += p.vx * dt;
+            p.y += p.vy * dt;
+            p.vy += 200 * dt;
+            p.life -= dt;
+            if (p.life <= 0) {
+              particles.splice(i, 1);
+            } else {
+              ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+              px(p.x, p.y, p.size, p.size, p.color);
+            }
+          }
+          ctx.globalAlpha = 1;
+
+          for (let i = fireworks.length - 1; i >= 0; i--) {
+            const f = fireworks[i];
+            f.x += f.vx * dt;
+            f.y += f.vy * dt;
+            f.vy += 65 * dt;
+            f.life -= dt;
+            if (f.life <= 0) {
+              fireworks.splice(i, 1);
+            } else {
+              ctx.globalAlpha = Math.min(1, f.life);
+              px(f.x, f.y, 4, 4, f.color);
+            }
+          }
+          ctx.globalAlpha = 1;
+
+          ctx.font = '10px "Press Start 2P", monospace';
+          ctx.textAlign = 'center';
+          for (let i = floatingTexts.length - 1; i >= 0; i--) {
+            const ft = floatingTexts[i];
+            ft.y -= 36 * dt;
+            ft.life -= dt;
+            if (ft.life <= 0) {
+              floatingTexts.splice(i, 1);
+            } else {
+              ctx.globalAlpha = Math.min(1, ft.life * 1.4);
+              ctx.fillStyle = '#000';
+              ctx.fillText(ft.text, ft.x + 2, ft.y + 2);
+              ctx.fillStyle = '#ffd23f';
+              ctx.fillText(ft.text, ft.x, ft.y);
+            }
+          }
+          ctx.globalAlpha = 1;
+        }
+
+        /* =====================================================================
+           12. MAIN 60FPS GAME & PARALLAX LOOP
+           ===================================================================== */
+        function tick(now) {
+          const dt = Math.min(0.05, Math.max(0.001, (now - lastFrameTime) / 1000));
+          lastFrameTime = now;
+          globalTime += dt;
+
+          // Smooth scroll interpolation
+          const prev = currentProgress;
+          currentProgress += (targetProgress - currentProgress) * Math.min(1, dt * 8.5);
+          if (Math.abs(targetProgress - currentProgress) < 0.0001) {
+            currentProgress = targetProgress;
+          }
+
+          const deltaP = currentProgress - prev;
+          walkSpeed = Math.abs(deltaP) / dt;
+          if (Math.abs(deltaP) > 0.00015) {
+            facing = deltaP > 0 ? 1 : -1;
+            walkPhase += dt * Math.min(20, 7 + walkSpeed * 120);
+            const stepIdx = Math.floor(walkPhase / Math.PI);
+            if (stepIdx !== lastStepIndex && !isJumping) {
+              lastStepIndex = stepIdx;
+              sfxFootstep(heroConfig.shoes);
+            }
+          }
+
+          // Hero blinking cycle
+          blinkTimer -= dt;
+          if (blinkTimer <= 0) {
+            isBlinking = !isBlinking;
+            blinkTimer = isBlinking ? 0.13 : 2.6 + Math.random() * 2.5;
+          }
+
+          // Occasional shooting star
+          shootingTimer -= dt;
+          if (shootingTimer <= 0 && !shootingStar && !reducedMotion) {
+            shootingStar = {
+              x: Math.random() * vw * 0.45,
+              y: 50 + Math.random() * 140,
+            };
+            shootingTimer = 7 + Math.random() * 8;
+          }
+          if (shootingStar) {
+            shootingStar.x += 520 * dt;
+            shootingStar.y += 220 * dt;
+            if (shootingStar.x > vw + 120 || shootingStar.y > vh * 0.6) {
+              shootingStar = null;
+            }
+          }
+
+          // Jump/hop physics
+          if (isJumping) {
+            heroJumpY += heroJumpVel * dt;
+            heroJumpVel -= 1050 * dt;
+            if (heroJumpY <= 0) {
+              heroJumpY = 0;
+              heroJumpVel = 0;
+              isJumping = false;
+              const gY = isMobile ? vh - 46 : vh - 86;
+              const hx = isMobile
+                ? 28 + currentProgress * (vw - 56)
+                : vw * 0.16 + currentProgress * (vw * 0.08);
+              spawnBurst(hx, gY - 3, '#c2ccf0', 6);
+            }
+          }
+
+          // Screen-shake transform feedback
+          let shakeX = 0;
+          let shakeY = 0;
+          if (shakeTime > 0) {
+            shakeTime -= dt;
+            const fade = Math.max(0, shakeTime / 0.22);
+            shakeX = Math.round((Math.random() - 0.5) * 2 * shakeIntensity * fade);
+            shakeY = Math.round((Math.random() - 0.5) * 2 * shakeIntensity * fade);
+            if (!isMobile) {
+              const tx = -currentProgress * (TOTAL_STAGES - 1) * vw;
+              stageTrack.style.transform = `translate3d(${tx + shakeX}px, ${shakeY}px, 0)`;
+            }
+            if (shakeTime <= 0) {
+              stageViewport.style.transform = '';
+            }
+          } else if (!isMobile) {
+            const tx = -currentProgress * (TOTAL_STAGES - 1) * vw;
+            stageTrack.style.transform = `translate3d(${tx}px, 0, 0)`;
+          } else {
+            stageTrack.style.transform = 'none';
+          }
+
+          // Progress UI
+          const pct = Math.round(currentProgress * 100);
+          progressFill.style.width = pct + '%';
+          progressLabel.textContent = `${pct}% CLEARED`;
+          mobileProgressFill.style.width = pct + '%';
+
+          // Active stage detection
+          const detectedStage = Math.round(currentProgress * (TOTAL_STAGES - 1));
+          if (Math.abs(currentProgress - lastProgress) > 0.0002 || detectedStage !== activeStage) {
+            handleStageChange(detectedStage);
+          }
+          lastProgress = currentProgress;
+
+          // Ground geometry & morphing biome palette
+          const groundY = isMobile ? vh - 46 : vh - 86;
+          const totalWorldSpan = (TOTAL_STAGES - 1) * Math.max(vw, 1080);
+          const worldOffset = currentProgress * totalWorldSpan;
+          const heroScreenX = isMobile
+            ? 28 + currentProgress * (vw - 56)
+            : vw * 0.16 + currentProgress * (vw * 0.08);
+          const pal = getActivePalette();
+
+          // Spawn walking dust puffs
+          dustTimer -= dt;
+          if (!reducedMotion && !isJumping && walkSpeed > 0.015 && dustTimer <= 0) {
+            particles.push({
+              x: heroScreenX - facing * 10,
+              y: groundY - 4,
+              vx: -facing * (20 + Math.random() * 25),
+              vy: -12 - Math.random() * 18,
+              life: 0.35,
+              maxLife: 0.35,
+              size: 5,
+              color: '#dbe2ff',
+            });
+            dustTimer = 0.085;
+          }
+
+          // Celebratory fireworks at Stage 6
+          if (activeStage === TOTAL_STAGES - 1 && !reducedMotion) {
+            fwTimer -= dt;
+            if (fwTimer <= 0) {
+              spawnFireworkBurst(vw * (0.15 + Math.random() * 0.7), vh * (0.18 + Math.random() * 0.28));
+              fwTimer = 1.4 + Math.random() * 1.1;
+            }
+          }
+
+          // Periodic procedural bird chirping during bright/clear states
+          birdChirpTimer -= dt;
+          if (birdChirpTimer <= 0) {
+            const isClearWeather = WEATHER_MODES[weatherModeIdx] !== 'RAIN';
+            const isDayOrDawn =
+              pal.mood === 'DAY' ||
+              (TIME_MODES[timeModeIdx] === 'AUTO' &&
+                (activeStage === 0 || activeStage === 3 || activeStage === 5));
+            if (soundEnabled && isClearWeather && isDayOrDawn) {
+              sfxBirdChirp();
+            }
+            birdChirpTimer = 3.8 + Math.random() * 4.2;
+          }
+
+          // Update live Wardrobe preview canvas whenever open
+          if (wardrobeDrawer.classList.contains('is-open')) {
+            wdPreviewCtx.imageSmoothingEnabled = false;
+            wdPreviewCtx.fillStyle = '#141d4a';
+            wdPreviewCtx.fillRect(0, 0, 88, 92);
+            // Tiny pixel floor strip inside preview
+            wdPreviewCtx.fillStyle = '#32d484';
+            wdPreviewCtx.fillRect(0, 80, 88, 5);
+            wdPreviewCtx.fillStyle = '#1f8a52';
+            wdPreviewCtx.fillRect(0, 85, 88, 7);
+            drawCharacterSprite(wdPreviewCtx, 46, 80, 3.6, {
+              dir: previewFacing,
+              moving: previewWalk && !reducedMotion,
+              phase: globalTime * 6.5,
+              jumping: false,
+              blink: isBlinking,
+              config: heroConfig,
+              time: globalTime,
+            });
+          }
+
+          // Draw frame layers back-to-front with subtle shake
+          ctx.clearRect(0, 0, vw, vh);
+          ctx.save();
+          if (shakeX !== 0 || shakeY !== 0) {
+            ctx.translate(shakeX, shakeY);
+          }
+          drawSky(groundY, pal);
+          drawClouds(groundY, pal);
+          drawFlyers(groundY, pal);
+          drawMountains(groundY, pal);
+          drawSkyline(groundY, pal);
+          drawMidHills(groundY, pal);
+          drawTreesAndLamps(groundY, worldOffset, pal);
+          drawStageLandmarks(groundY, worldOffset, totalWorldSpan);
+          drawGround(groundY, worldOffset, pal);
+          drawCoins(groundY, heroScreenX, groundY - heroJumpY, worldOffset, totalWorldSpan);
+          drawHero(heroScreenX, groundY, pal);
+          drawWeather(dt, groundY);
+          updateParticles(dt);
+          ctx.restore();
+
+          requestAnimationFrame(tick);
+        }
+
+        // Boot!
+        buildWorldEntities();
+        resizeCanvas();
+        requestAnimationFrame(tick);
+      })();
+    </script>
+  </body>
+</html>

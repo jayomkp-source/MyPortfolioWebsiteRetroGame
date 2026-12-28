@@ -1,0 +1,6 @@
+{
+  "name": "JAYOM_PANCHAL — 16-Bit Portfolio",
+  "description": "A colorful 2D pixelated side-scrolling retro portfolio for Jayom Panchal, CSE (Cybersecurity with Deloitte) at Karnavati University.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
